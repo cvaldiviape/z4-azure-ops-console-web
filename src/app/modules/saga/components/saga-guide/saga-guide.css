@@ -64,3 +64,27 @@ code {
   border-radius: var(--radius-sm);
   background-color: var(--color-neutral-bg);
 }
+
+.saga-guide__tabs {
+  margin-top: var(--space-md);
+}
+
+.saga-guide__tab-body {
+  padding-top: var(--space-md);
+}
+
+.saga-guide__legend {
+  margin: var(--space-md) 0;
+}
+
+.saga-guide__path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.saga-guide__path-title {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}

@@ -1,46 +1,75 @@
 <mat-expansion-panel class="saga-guide">
   <mat-expansion-panel-header>
     <mat-panel-title class="saga-guide__title">
-      <mat-icon>help_outline</mat-icon>
-      Cómo leer esta pantalla
+      <mat-icon>menu_book</mat-icon>
+      Guía de {{ definition().name }}
     </mat-panel-title>
   </mat-expansion-panel-header>
 
-  <p class="saga-guide__intro">
-    Cada fila es una instancia de <strong>{{ definition().name }}</strong> ({{ definition().title }}).
-    {{ definition().description }} La orquesta <code>{{ definition().orchestrator }}</code> y coordina por Kafka a
-    @for (participant of definition().participants; track participant; let last = $last) {
-      <code>{{ participant }}</code>{{ last ? '.' : ', ' }}
-    }
-  </p>
+  <!-- Se dibuja solo al abrir el panel -->
+  <ng-template matExpansionPanelContent>
+    <p class="saga-guide__intro">
+      <strong>{{ definition().name }}</strong> ({{ definition().title }}): cada fila de la tabla es una instancia.
+      {{ definition().description }} La orquesta <code>{{ definition().orchestrator }}</code> y coordina por Kafka a
+      @for (participant of definition().participants; track participant; let last = $last) {
+        <code>{{ participant }}</code>{{ last ? '.' : ', ' }}
+      }
+    </p>
 
-  <div class="row saga-guide__columns">
-    <div class="col-12 lg:col-6">
-      <h3 class="saga-guide__heading">Estado de la Saga · <code>{{ sagaStatusEnum }}</code></h3>
-      <p class="saga-guide__hint">Cómo va el proceso entre servicios. Es lo primero que hay que mirar.</p>
-      <dl class="saga-guide__list">
-        @for (status of sagaStatuses; track status[0]) {
-          <div class="saga-guide__item">
-            <dt><app-status-tag [code]="status[0]" [info]="status[1]" /></dt>
-            <dd>{{ status[1].description }}</dd>
-          </div>
-        }
-      </dl>
-    </div>
+    <mat-tab-group class="saga-guide__tabs" animationDuration="150ms" mat-stretch-tabs="false" mat-align-tabs="start">
+      <mat-tab label="Estados">
+        <div class="saga-guide__tab-body">
+          <div class="row saga-guide__columns">
+            <div class="col-12 lg:col-6">
+              <h3 class="saga-guide__heading">Estado de la Saga · <code>{{ sagaStatusEnum }}</code></h3>
+              <p class="saga-guide__hint">Cómo va el proceso entre servicios. Es lo primero que hay que mirar.</p>
+              <dl class="saga-guide__list">
+                @for (status of sagaStatuses; track status[0]) {
+                  <div class="saga-guide__item">
+                    <dt><app-status-tag [code]="status[0]" [info]="status[1]" /></dt>
+                    <dd>{{ status[1].description }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
 
-    <div class="col-12 lg:col-6">
-      <h3 class="saga-guide__heading">
-        Resultado ({{ definition().reference.label }}) · <code>{{ definition().reference.statusEnum }}</code>
-      </h3>
-      <p class="saga-guide__hint">Cómo quedó la entidad de negocio que coordina la Saga.</p>
-      <dl class="saga-guide__list">
-        @for (status of resultStatuses(); track status[0]) {
-          <div class="saga-guide__item">
-            <dt><app-status-tag [code]="status[0]" [info]="status[1]" /></dt>
-            <dd>{{ status[1].description }}</dd>
+            <div class="col-12 lg:col-6">
+              <h3 class="saga-guide__heading">
+                Resultado ({{ definition().reference.label }}) · <code>{{ definition().reference.statusEnum }}</code>
+              </h3>
+              <p class="saga-guide__hint">Cómo quedó la entidad de negocio que coordina la Saga.</p>
+              <dl class="saga-guide__list">
+                @for (status of resultStatuses(); track status[0]) {
+                  <div class="saga-guide__item">
+                    <dt><app-status-tag [code]="status[0]" [info]="status[1]" /></dt>
+                    <dd>{{ status[1].description }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
           </div>
-        }
-      </dl>
-    </div>
-  </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Caminos posibles">
+        <!-- Los diagramas se dibujan solo al abrir la pestaña -->
+        <ng-template matTabContent>
+          <div class="saga-guide__tab-body">
+            <p class="saga-guide__hint">
+              Por dónde puede ir una instancia de {{ definition().name }}. En el detalle de cada instancia se ve cuál siguió.
+            </p>
+            <div class="saga-guide__legend">
+              <app-saga-legend [definition]="definition()" />
+            </div>
+            @for (guidePath of paths(); track guidePath.path.id) {
+              <div class="saga-guide__path">
+                <span class="saga-guide__path-title">{{ guidePath.path.title }}</span>
+                <app-saga-sequence [definition]="definition()" [messages]="guidePath.messages" [reference]="true" />
+              </div>
+            }
+          </div>
+        </ng-template>
+      </mat-tab>
+    </mat-tab-group>
+  </ng-template>
 </mat-expansion-panel>

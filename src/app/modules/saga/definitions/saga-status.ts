@@ -29,12 +29,8 @@ export const SAGA_STATUSES: Record<string, StatusInfo> = {
     label: 'Completada',
     description: 'Terminó su trabajo, con éxito o tras compensar. El resultado de negocio dice cuál.',
   },
-  FAILED: {
-    tone: 'danger',
-    label: 'Fallida',
-    description: 'Terminó con un error que no pudo compensar. Necesita revisión manual.',
-  },
 };
+// FAILED existe en SagaStatusEnum, pero ninguna Saga lo asigna todavía: no se muestra hasta que se use.
 
 // Filtros de la lista: algunos agrupan varios estados.
 export interface SagaStatusFilter {
@@ -48,7 +44,6 @@ export const SAGA_STATUS_FILTERS: SagaStatusFilter[] = [
   { id: 'active', label: 'En curso', statuses: ['STARTED', 'IN_PROGRESS'] },
   { id: 'compensating', label: 'Compensando', statuses: ['COMPENSATING'] },
   { id: 'timed-out', label: 'Timeout', statuses: ['TIMED_OUT'] },
-  { id: 'failed', label: 'Fallidas', statuses: ['FAILED'] },
   { id: 'completed', label: 'Completadas', statuses: ['COMPLETED'] },
 ];
 

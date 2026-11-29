@@ -1,18 +1,26 @@
 import { SagaDefinition } from '../../../models/saga/saga-definition';
 
+const ORDER = 'order-service';
+const INVENTORY = 'inventory-service';
+const PAYMENT = 'payment-service';
+const RESERVATION_REQUESTS = 'inventory-reservation-requests-topic';
+const RESERVATION_RESULTS = 'inventory-reservation-results-topic';
+const PAYMENT_REQUESTS = 'payment-processing-requests-topic';
+const PAYMENT_RESULTS = 'payment-processing-results-topic';
+const ORDER_STATUS_EVENTS = 'order-status-events-topic';
+
 // PurchaseSaga: la Saga de compra. order-service la orquesta y coordina a inventory y payment por Kafka.
 export const PURCHASE_SAGA: SagaDefinition = {
   type: 'purchase',
   name: 'PurchaseSaga',
   title: 'Saga de compra',
   description: 'Reserva el stock y cobra el pedido. Si el cobro falla, libera el stock y cancela el pedido.',
-  orchestrator: 'order-service',
-  participants: ['order-service', 'inventory-service', 'payment-service'],
+  orchestrator: ORDER,
+  participants: [ORDER, INVENTORY, PAYMENT],
   reference: { label: 'Pedido', idName: 'orderId', statusEnum: 'OrderStatusEnum' },
 
   resultStatuses: {
     CREATED: { tone: 'neutral', label: 'Creado', description: 'El pedido se guardó y la Saga recién empieza.' },
-    STOCK_RESERVED: { tone: 'info', label: 'Stock reservado', description: 'El stock está apartado (estado reservado para uso futuro).' },
     PAYMENT_PENDING: { tone: 'info', label: 'Pago pendiente', description: 'Stock reservado; falta la respuesta de payment-service.' },
     CONFIRMED: { tone: 'success', label: 'Confirmado', description: 'Stock reservado y pago aprobado: la compra se completó.' },
     CANCELLED: { tone: 'neutral', label: 'Cancelado', description: 'No había stock, o el pago fue rechazado y el stock se liberó.' },
@@ -35,38 +43,70 @@ export const PURCHASE_SAGA: SagaDefinition = {
     PAYMENT_FAILED: { service: 'inventory-service', action: 'liberar el stock (RELEASE_STOCK)' },
   },
 
+  // ORDER_CREATED y SAGA_TIMED_OUT quedan en el historial, pero no viajan por Kafka.
+  localTriggers: {
+    ORDER_CREATED: { source: 'POST /orders', description: 'Se crea el pedido y nace la Saga' },
+    SAGA_TIMED_OUT: { source: 'PurchaseSagaTimeoutScheduler', description: 'Nadie respondió a tiempo: marca la Saga como vencida', trigger: 'por job programado' },
+  },
+
+  // Solo las transiciones que hoy asignan las estrategias de order-service (PurchaseSagaStateManager y el timeout).
+  sagaTransitions: [
+    { from: 'STARTED', to: 'IN_PROGRESS', trigger: 'STOCK_RESERVED' },
+    { from: 'STARTED', to: 'COMPLETED', trigger: 'STOCK_NOT_AVAILABLE' },
+    { from: 'IN_PROGRESS', to: 'COMPLETED', trigger: 'PAYMENT_APPROVED' },
+    { from: 'IN_PROGRESS', to: 'COMPENSATING', trigger: 'PAYMENT_FAILED' },
+    { from: 'COMPENSATING', to: 'COMPLETED', trigger: 'STOCK_RELEASED' },
+    { from: 'STARTED', to: 'TIMED_OUT', trigger: 'SAGA_TIMED_OUT' },
+    { from: 'IN_PROGRESS', to: 'TIMED_OUT', trigger: 'SAGA_TIMED_OUT' },
+    { from: 'COMPENSATING', to: 'TIMED_OUT', trigger: 'SAGA_TIMED_OUT' },
+  ],
+
+  resultTransitions: [
+    { from: 'CREATED', to: 'PAYMENT_PENDING', trigger: 'STOCK_RESERVED' },
+    { from: 'CREATED', to: 'CANCELLED', trigger: 'STOCK_NOT_AVAILABLE' },
+    { from: 'PAYMENT_PENDING', to: 'CONFIRMED', trigger: 'PAYMENT_APPROVED' },
+    { from: 'PAYMENT_PENDING', to: 'CANCELLED', trigger: 'STOCK_RELEASED' },
+  ],
+
+  // Cada camino como secuencia de mensajes entre order-service (orquestador) y los participantes.
+  // RESERVE_STOCK se publica en la misma transacción que ORDER_CREATED; por eso ambos se prueban con ORDER_CREATED.
   paths: [
     {
       id: 'success',
       title: 'Camino normal',
       kind: 'success',
-      steps: [
-        { title: 'Crear pedido', service: 'order-service', doneEvent: 'ORDER_CREATED' },
-        { title: 'Reservar stock', service: 'inventory-service', command: 'RESERVE_STOCK', doneEvent: 'STOCK_RESERVED' },
-        { title: 'Cobrar', service: 'payment-service', command: 'PAYMENT_REQUESTED', doneEvent: 'PAYMENT_APPROVED' },
-        { title: 'Confirmar pedido', service: 'order-service', doneEvent: 'PAYMENT_APPROVED' },
+      messages: [
+        { kind: 'local', from: ORDER, name: 'POST /orders', description: 'Se crea el pedido y nace la Saga', doneEvent: 'ORDER_CREATED' },
+        { kind: 'command', from: ORDER, to: INVENTORY, name: 'RESERVE_STOCK', description: 'Pide reservar el stock', topic: RESERVATION_REQUESTS, doneEvent: 'ORDER_CREATED' },
+        { kind: 'event', from: INVENTORY, to: ORDER, name: 'STOCK_RESERVED', description: 'Responde: stock reservado', topic: RESERVATION_RESULTS, doneEvent: 'STOCK_RESERVED' },
+        { kind: 'command', from: ORDER, to: PAYMENT, name: 'PAYMENT_REQUESTED', description: 'Pide cobrar el pedido', topic: PAYMENT_REQUESTS, doneEvent: 'STOCK_RESERVED' },
+        { kind: 'event', from: PAYMENT, to: ORDER, name: 'PAYMENT_APPROVED', description: 'Responde: pago aprobado', topic: PAYMENT_RESULTS, doneEvent: 'PAYMENT_APPROVED' },
       ],
     },
     {
       id: 'no-stock',
       title: 'Sin stock',
       kind: 'compensation',
-      steps: [
-        { title: 'Crear pedido', service: 'order-service', doneEvent: 'ORDER_CREATED' },
-        { title: 'Reservar stock', service: 'inventory-service', command: 'RESERVE_STOCK', doneEvent: 'ORDER_CANCELLED', failed: true },
-        { title: 'Cancelar pedido', service: 'order-service', doneEvent: 'ORDER_CANCELLED' },
+      messages: [
+        { kind: 'local', from: ORDER, name: 'POST /orders', description: 'Se crea el pedido y nace la Saga', doneEvent: 'ORDER_CREATED' },
+        { kind: 'command', from: ORDER, to: INVENTORY, name: 'RESERVE_STOCK', description: 'Pide reservar el stock', topic: RESERVATION_REQUESTS, doneEvent: 'ORDER_CREATED' },
+        { kind: 'event', from: INVENTORY, to: ORDER, name: 'STOCK_NOT_AVAILABLE', description: 'Responde: no hay stock', topic: RESERVATION_RESULTS, doneEvent: 'ORDER_CANCELLED', failed: true },
+        { kind: 'local', from: ORDER, name: 'ORDER_CANCELLED', description: 'Cancela el pedido y completa la Saga', trigger: 'al recibir STOCK_NOT_AVAILABLE', topic: ORDER_STATUS_EVENTS, doneEvent: 'ORDER_CANCELLED' },
       ],
     },
     {
       id: 'payment-failed',
       title: 'Pago rechazado (compensación)',
       kind: 'compensation',
-      steps: [
-        { title: 'Crear pedido', service: 'order-service', doneEvent: 'ORDER_CREATED' },
-        { title: 'Reservar stock', service: 'inventory-service', command: 'RESERVE_STOCK', doneEvent: 'STOCK_RESERVED' },
-        { title: 'Cobrar', service: 'payment-service', command: 'PAYMENT_REQUESTED', doneEvent: 'PAYMENT_FAILED', failed: true },
-        { title: 'Liberar stock', service: 'inventory-service', command: 'RELEASE_STOCK', doneEvent: 'ORDER_CANCELLED' },
-        { title: 'Cancelar pedido', service: 'order-service', doneEvent: 'ORDER_CANCELLED' },
+      messages: [
+        { kind: 'local', from: ORDER, name: 'POST /orders', description: 'Se crea el pedido y nace la Saga', doneEvent: 'ORDER_CREATED' },
+        { kind: 'command', from: ORDER, to: INVENTORY, name: 'RESERVE_STOCK', description: 'Pide reservar el stock', topic: RESERVATION_REQUESTS, doneEvent: 'ORDER_CREATED' },
+        { kind: 'event', from: INVENTORY, to: ORDER, name: 'STOCK_RESERVED', description: 'Responde: stock reservado', topic: RESERVATION_RESULTS, doneEvent: 'STOCK_RESERVED' },
+        { kind: 'command', from: ORDER, to: PAYMENT, name: 'PAYMENT_REQUESTED', description: 'Pide cobrar el pedido', topic: PAYMENT_REQUESTS, doneEvent: 'STOCK_RESERVED' },
+        { kind: 'event', from: PAYMENT, to: ORDER, name: 'PAYMENT_FAILED', description: 'Responde: pago rechazado', topic: PAYMENT_RESULTS, doneEvent: 'PAYMENT_FAILED', failed: true },
+        { kind: 'command', from: ORDER, to: INVENTORY, name: 'RELEASE_STOCK', description: 'Compensa: pide liberar el stock', topic: RESERVATION_REQUESTS, doneEvent: 'PAYMENT_FAILED' },
+        { kind: 'event', from: INVENTORY, to: ORDER, name: 'STOCK_RELEASED', description: 'Responde: stock liberado', topic: RESERVATION_RESULTS, doneEvent: 'ORDER_CANCELLED' },
+        { kind: 'local', from: ORDER, name: 'ORDER_CANCELLED', description: 'Cancela el pedido y completa la Saga', trigger: 'al recibir STOCK_RELEASED', topic: ORDER_STATUS_EVENTS, doneEvent: 'ORDER_CANCELLED' },
       ],
     },
   ],

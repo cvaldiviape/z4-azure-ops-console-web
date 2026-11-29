@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
@@ -16,13 +17,25 @@ import { relativeTime } from '../../../../shared/utils/relative-time';
 import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../definitions/saga-definitions';
 import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
 import { SagaSourceRegistry } from '../../sources/saga-source-registry';
-import { SagaEventLog } from '../saga-event-log/saga-event-log';
+import { SagaLegend } from '../saga-legend/saga-legend';
 import { SagaMap } from '../saga-map/saga-map';
+import { StateFlow } from '../state-flow/state-flow';
 
 // Detalle de una instancia de Saga: qué Saga es, en qué estado está, por qué camino fue y sus eventos.
 @Component({
   selector: 'app-saga-detail',
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressBarModule, StatusTag, SagaMap, SagaEventLog],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    MatProgressBarModule,
+    MatTabsModule,
+    StatusTag,
+    StateFlow,
+    SagaLegend,
+    SagaMap,
+  ],
   templateUrl: './saga-detail.html',
   styleUrl: './saga-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

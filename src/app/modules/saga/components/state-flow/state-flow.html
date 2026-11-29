@@ -1,0 +1,79 @@
+<ng-template #stateBox let-row let-last="last">
+  <div class="state-flow__state" [class.state-flow__state--current]="last">
+    @if (row.local; as local) {
+      <span class="state-flow__source">{{ local.source }}</span>
+      <span class="state-flow__description">{{ local.description }}</span>
+    }
+    <span class="state-flow__change">
+      @if (row.from) {
+        <app-status-tag [code]="row.from" [info]="statusInfo(row.from)" />
+      } @else {
+        <span class="state-flow__initial">inicio</span>
+      }
+      <mat-icon class="state-flow__change-arrow">arrow_forward</mat-icon>
+      <span class="state-flow__to"><app-status-tag [code]="row.to" [info]="statusInfo(row.to)" /></span>
+    </span>
+    @if (last) {
+      <span class="state-flow__current">estado actual</span>
+    }
+    <span class="state-flow__time">
+      <span class="state-flow__clock" [matTooltip]="'Cambió el ' + (row.at | date: 'dd/MM/yyyy HH:mm:ss.SSS')">
+        <mat-icon>schedule</mat-icon>{{ row.at | date: 'HH:mm:ss.SSS' }}
+      </span>
+      @if (row.elapsedSeconds !== null) {
+        <span class="state-flow__elapsed" matTooltip="Tiempo desde el cambio anterior">+{{ row.elapsedSeconds.toFixed(1) }} s</span>
+      }
+    </span>
+    @if (row.local?.trigger; as trigger) {
+      <span class="state-flow__meta">interno · {{ trigger }}</span>
+    }
+  </div>
+</ng-template>
+
+<div class="state-flow" [style.--participants]="participants().length">
+  <div class="state-flow__header">
+    @for (participant of participants(); track participant; let index = $index) {
+      <div class="state-flow__participant" [style.grid-column]="index + 1">
+        <span class="state-flow__participant-name">{{ participant }}</span>
+        <span class="state-flow__participant-role">
+          {{ isOrchestrator(participant) ? 'orquestador · aquí vive ' + enumName() : 'participante' }}
+        </span>
+      </div>
+    }
+  </div>
+
+  @for (row of rows(); track $index; let last = $last) {
+    <div class="state-flow__row">
+      @for (participant of participants(); track participant; let index = $index) {
+        <span class="state-flow__lane" [style.grid-column]="index + 1"></span>
+      }
+
+      @if (row.event; as event) {
+        <!-- El evento que lo provocó: la flecha sale del servicio que lo publicó y llega hasta la caja de estado, en la columna del orquestador -->
+        <div
+          class="state-flow__to-state"
+          [style.grid-column]="orchestratorColumn() + ' / ' + (event.column + 1)"
+          [style.--span]="event.column - orchestratorColumn() + 1"
+        >
+          <div class="state-flow__state-cell">
+            <ng-container *ngTemplateOutlet="stateBox; context: { $implicit: row, last }" />
+          </div>
+          <div class="state-flow__arrow">
+            <span class="state-flow__trigger">{{ event.name }}</span>
+            <span class="state-flow__line"></span>
+            <span class="state-flow__description">{{ event.description }}</span>
+            <span class="state-flow__meta">evento Kafka de {{ event.service }}</span>
+            @if (event.topic) {
+              <app-kafka-topic [name]="event.topic" />
+            }
+          </div>
+        </div>
+      } @else {
+        <!-- Cambio de estado sin evento de Kafka (paso local), dentro de la columna del orquestador -->
+        <div class="state-flow__state-cell state-flow__state-cell--alone" [style.grid-column]="orchestratorColumn()">
+          <ng-container *ngTemplateOutlet="stateBox; context: { $implicit: row, last }" />
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,66 @@
+/* Una fila por tipo: muestra, nombre y descripción alineados en columnas */
+.saga-legend {
+  display: grid;
+  grid-template-columns: 1.75rem max-content 1fr;
+  align-items: center;
+  gap: 0.375rem var(--space-sm);
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.saga-legend dt {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.saga-legend dd {
+  margin: 0;
+}
+
+.saga-legend code {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.saga-legend__sample {
+  display: inline-block;
+  width: 1.75rem;
+  height: 2px;
+  background-color: var(--color-text-muted);
+}
+
+.saga-legend__sample--event {
+  background: repeating-linear-gradient(90deg, var(--color-text-muted) 0 5px, transparent 5px 8px);
+}
+
+.saga-legend__sample--topic,
+.saga-legend__sample--local,
+.saga-legend__sample--saga,
+.saga-legend__sample--result {
+  justify-self: center;
+  width: 1rem;
+  height: 0.75rem;
+  border: 1px solid;
+  border-radius: 3px;
+}
+
+.saga-legend__sample--topic {
+  border-color: #fcd34d;
+  background-color: #fde68a;
+}
+
+.saga-legend__sample--local {
+  border-color: var(--color-text-muted);
+  background-color: var(--color-surface);
+}
+
+.saga-legend__sample--saga {
+  border-color: #a78bfa;
+  background-color: #f5f3ff;
+}
+
+.saga-legend__sample--result {
+  border-color: #5eead4;
+  background-color: #f0fdfa;
+}

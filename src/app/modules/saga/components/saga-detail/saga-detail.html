@@ -41,29 +41,40 @@
   }
 
   @if (detail(); as sagaDetail) {
-    <div class="row saga-detail__status">
-      <div class="col-12 md:col-6">
-        <div class="card status-card">
-          <span class="status-card__label">Estado de la Saga · <code>SagaStatusEnum</code></span>
-          <app-status-tag [code]="sagaDetail.summary.sagaStatus" [info]="sagaStatusInfo()" />
-          <p class="status-card__description">{{ sagaStatusInfo()?.description }}</p>
-          @if (waitingFor(); as waiting) {
-            <p class="status-card__waiting">
-              <mat-icon>hourglass_top</mat-icon>
-              {{ sagaDetail.summary.sagaStatus === 'TIMED_OUT' ? 'Esperaba a' : 'Esperando a' }}
-              <code>{{ waiting.service }}</code> para {{ waiting.action }}.
-            </p>
-          }
-        </div>
-      </div>
-      <div class="col-12 md:col-6">
-        <div class="card status-card">
-          <span class="status-card__label">
-            Resultado ({{ definition().reference.label }}) · <code>{{ definition().reference.statusEnum }}</code>
+    <!-- Resumen de la instancia: solo lo que es de toda la Saga. Cada paso, con su hora y eventId, está en el diagrama. -->
+    <div class="card summary">
+      <div class="summary__group">
+        <span class="summary__label">Saga</span>
+        <app-status-tag [code]="sagaDetail.summary.sagaStatus" [info]="sagaStatusInfo()" />
+        <span class="summary__label">{{ definition().reference.label }}</span>
+        <app-status-tag [code]="sagaDetail.summary.resultStatus" [info]="resultStatusInfo()" />
+        @if (waitingFor(); as waiting) {
+          <span class="summary__waiting">
+            <mat-icon>hourglass_top</mat-icon>
+            {{ sagaDetail.summary.sagaStatus === 'TIMED_OUT' ? 'Esperaba a' : 'Esperando a' }}
+            <code>{{ waiting.service }}</code> para {{ waiting.action }}
           </span>
-          <app-status-tag [code]="sagaDetail.summary.resultStatus" [info]="resultStatusInfo()" />
-          <p class="status-card__description">{{ resultStatusInfo()?.description }}</p>
-        </div>
+        }
+      </div>
+
+      <div class="summary__group">
+        <span class="summary__label">correlationId</span>
+        <button type="button" class="saga-detail__copy" matTooltip="Copiar correlationId" (click)="copyCorrelationId()">
+          {{ sagaDetail.summary.correlationId }}
+          <mat-icon>content_copy</mat-icon>
+        </button>
+      </div>
+
+      <div
+        class="summary__group summary__times"
+        [matTooltip]="'Creada ' + (sagaDetail.summary.createdAt | date: 'dd/MM/yyyy HH:mm:ss') + ' · Última actividad ' + (sagaDetail.summary.updatedAt ?? sagaDetail.summary.createdAt | date: 'dd/MM/yyyy HH:mm:ss')"
+      >
+        <mat-icon>schedule</mat-icon>
+        @if (durationInSeconds(); as seconds) {
+          <span>{{ seconds.toFixed(1) }} s</span>
+          <span class="summary__separator">·</span>
+        }
+        <span>{{ lastActivity() }}</span>
       </div>
     </div>
 
@@ -74,62 +85,42 @@
       </div>
     }
 
-    <div class="card saga-detail__facts">
-      <dl class="row">
-        <div class="col-12 sm:col-6 lg:col-3">
-          <dt>correlationId</dt>
-          <dd>
-            <button type="button" class="saga-detail__copy" matTooltip="Copiar" (click)="copyCorrelationId()">
-              {{ sagaDetail.summary.correlationId }}
-              <mat-icon>content_copy</mat-icon>
-            </button>
-          </dd>
-        </div>
-        <div class="col-12 sm:col-6 lg:col-3">
-          <dt>currentStep (último evento)</dt>
-          <dd class="saga-detail__mono">{{ sagaDetail.summary.currentStep }}</dd>
-        </div>
-        <div class="col-12 sm:col-6 lg:col-2">
-          <dt>Creada</dt>
-          <dd>{{ sagaDetail.summary.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
-        </div>
-        <div class="col-12 sm:col-6 lg:col-2">
-          <dt>Última actividad</dt>
-          <dd>{{ lastActivity() }} · {{ sagaDetail.summary.updatedAt ?? sagaDetail.summary.createdAt | date: 'dd/MM HH:mm:ss' }}</dd>
-        </div>
-        <div class="col-12 sm:col-6 lg:col-2">
-          <dt>Duración</dt>
-          <dd>
-            @if (durationInSeconds(); as seconds) {
-              {{ seconds.toFixed(1) }} s
-            } @else {
-              —
-            }
-          </dd>
-        </div>
-        @if (sagaDetail.summary.timedOutAt) {
-          <div class="col-12 sm:col-6 lg:col-3">
-            <dt>timedOutAt</dt>
-            <dd>{{ sagaDetail.summary.timedOutAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+
+    <div class="card card--tabs">
+      <div class="card__legend">
+        <app-saga-legend [definition]="definition()" />
+      </div>
+      <mat-tab-group animationDuration="150ms" mat-stretch-tabs="false" mat-align-tabs="start">
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="card__tab-icon">account_tree</mat-icon>
+            Flujo de la Saga
+          </ng-template>
+          <div class="card__tab-body">
+            <p class="card__hint card__tab-hint">
+              Las flechas son los mensajes de Kafka entre {{ definition().orchestrator }} y los participantes.
+              Las cajas violetas, en la columna del orquestador, muestran cómo cambió el estado de la Saga con cada mensaje.
+              Bajo cada evento va su registro en el historial de la Saga: hora, tiempo desde el anterior, <code>eventId</code> y error si lo hubo.
+            </p>
+            <app-saga-map [definition]="definition()" [events]="sagaDetail.events" [sagaStatus]="sagaDetail.summary.sagaStatus" />
           </div>
-        }
-      </dl>
+        </mat-tab>
+
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="card__tab-icon">receipt_long</mat-icon>
+            Historial del {{ definition().reference.label.toLowerCase() }}
+          </ng-template>
+          <div class="card__tab-body">
+            <p class="card__hint card__tab-hint">
+              Cómo cambió <code>{{ definition().reference.statusEnum }}</code>, la entidad de negocio que coordina la Saga.
+              Solo aparecen los eventos que lo hicieron cambiar.
+            </p>
+            <app-state-flow [definition]="definition()" [events]="sagaDetail.events" statusField="resultStatus" />
+          </div>
+        </mat-tab>
+      </mat-tab-group>
     </div>
 
-    <div class="card">
-      <header class="card__header">
-        <h2>Mapa de la Saga</h2>
-        <span class="card__hint">Caminos que define {{ definition().name }} y por dónde fue esta instancia</span>
-      </header>
-      <app-saga-map [definition]="definition()" [events]="sagaDetail.events" [sagaStatus]="sagaDetail.summary.sagaStatus" />
-    </div>
-
-    <div class="card">
-      <header class="card__header">
-        <h2>Registro de eventos</h2>
-        <span class="card__hint">{{ sagaDetail.events.length }} eventos · <code>purchase_saga_histories</code></span>
-      </header>
-      <app-saga-event-log [definition]="definition()" [events]="sagaDetail.events" />
-    </div>
   }
 </section>

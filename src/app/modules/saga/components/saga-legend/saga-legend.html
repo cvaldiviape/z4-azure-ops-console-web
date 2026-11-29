@@ -1,0 +1,25 @@
+<dl class="saga-legend">
+  <span class="saga-legend__sample saga-legend__sample--command"></span>
+  <dt>Comando</dt>
+  <dd>el orquestador pide una acción (nombre en imperativo, ej. <code>RESERVE_STOCK</code>)</dd>
+
+  <span class="saga-legend__sample saga-legend__sample--event"></span>
+  <dt>Evento</dt>
+  <dd>el participante informa lo que pasó (nombre en pasado, ej. <code>STOCK_RESERVED</code>)</dd>
+
+  <span class="saga-legend__sample saga-legend__sample--topic"></span>
+  <dt>Topic</dt>
+  <dd>canal de Kafka por donde viaja el mensaje, ej. <app-kafka-topic name="inventory-reservation-requests-topic" /></dd>
+
+  <span class="saga-legend__sample saga-legend__sample--local"></span>
+  <dt>Paso local</dt>
+  <dd>lo hace {{ definition().orchestrator }} por dentro (guarda o cambia un estado), sin enviar mensajes; dice qué lo disparó: una petición HTTP, un evento recibido o un job</dd>
+
+  <span class="saga-legend__sample saga-legend__sample--saga"></span>
+  <dt>Estado de la Saga</dt>
+  <dd>cómo cambió el <code>SagaStatusEnum</code> con ese mensaje · pestaña Flujo de la Saga</dd>
+
+  <span class="saga-legend__sample saga-legend__sample--result"></span>
+  <dt>Estado del {{ definition().reference.label.toLowerCase() }}</dt>
+  <dd>cómo cambió el <code>{{ definition().reference.statusEnum }}</code> · pestaña Historial del {{ definition().reference.label.toLowerCase() }}</dd>
+</dl>

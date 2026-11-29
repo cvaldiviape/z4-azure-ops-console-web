@@ -1,0 +1,119 @@
+<ng-template #kafkaLabel let-item>
+  <span class="sequence__name">{{ item.message.name }}</span>
+  <span class="sequence__line"></span>
+  <span class="sequence__meta">
+    {{ item.message.description }}
+    @if (item.statusText) {
+      · <span class="sequence__status">{{ item.statusText }}</span>
+    }
+  </span>
+  <span class="sequence__topic">mensaje Kafka · {{ item.message.kind === 'command' ? 'comando' : 'evento' }}</span>
+  @if (item.message.topic) {
+    <app-kafka-topic [name]="item.message.topic" />
+  }
+  @if (item.record; as record) {
+    <ng-container *ngTemplateOutlet="historyRecord; context: { $implicit: record }" />
+  }
+</ng-template>
+
+<!-- Datos de la fila del historial (purchase_saga_histories) que dejó el mensaje -->
+<ng-template #historyRecord let-record>
+  <span class="record">
+    <span class="record__time" [matTooltip]="record.at | date: 'dd/MM/yyyy HH:mm:ss.SSS'">{{ record.at | date: 'HH:mm:ss.SSS' }}</span>
+    @if (record.elapsedSeconds !== null) {
+      <span class="record__elapsed" matTooltip="Tiempo desde el registro anterior">+{{ record.elapsedSeconds.toFixed(1) }} s</span>
+    }
+    <span class="record__id" [matTooltip]="'eventId: ' + record.eventId">{{ record.eventId.slice(0, 8) }}…</span>
+    <button type="button" class="record__copy" matTooltip="Copiar eventId" (click)="copyEventId(record.eventId)">
+      <mat-icon>content_copy</mat-icon>
+    </button>
+  </span>
+  @if (record.errorMessage) {
+    <span class="record__error"><mat-icon>error_outline</mat-icon>{{ record.errorMessage }}</span>
+  }
+</ng-template>
+
+<ng-template #sagaState let-change>
+  <span class="saga-state" [class.saga-state--current]="change.current">
+    <span class="saga-state__title"><mat-icon>account_tree</mat-icon>Saga</span>
+    <span class="saga-state__change">
+      @if (change.from) {
+        <app-status-tag [code]="change.from" [info]="sagaStatusInfo(change.from)" />
+        <mat-icon class="saga-state__arrow">arrow_forward</mat-icon>
+      } @else {
+        <span class="saga-state__initial">inicio</span>
+      }
+      <span class="saga-state__to"><app-status-tag [code]="change.to" [info]="sagaStatusInfo(change.to)" /></span>
+    </span>
+    @if (change.current) {
+      <span class="saga-state__current">estado actual</span>
+    }
+  </span>
+</ng-template>
+
+<div class="sequence" [class.sequence--reference]="reference()" [style.--participants]="participants().length">
+  <div class="sequence__header">
+    @for (participant of participants(); track participant; let index = $index) {
+      <div class="sequence__participant" [style.grid-column]="index + 2">
+        <span class="sequence__participant-name">{{ participant }}</span>
+        <span class="sequence__participant-role">{{ isOrchestrator(participant) ? 'orquestador' : 'participante' }}</span>
+      </div>
+    }
+  </div>
+
+  @for (item of messages(); track $index) {
+    <div class="sequence__row sequence__row--{{ item.state }}">
+      <span class="sequence__state" [matTooltip]="item.statusText">
+        <mat-icon>{{ item.icon }}</mat-icon>
+      </span>
+
+      @for (participant of participants(); track participant; let index = $index) {
+        <span class="sequence__lane" [style.grid-column]="index + 2"></span>
+      }
+
+      @if (item.message.kind === 'local') {
+        <!-- Paso local del orquestador (no pasa por Kafka), con el cambio de estado de la Saga si lo hubo -->
+        <div class="sequence__local" [style.grid-column]="item.fromColumn">
+          <span class="sequence__name">{{ item.message.name }}</span>
+          <span class="sequence__description">{{ item.message.description }}</span>
+          @if (item.message.trigger || item.message.topic) {
+            <span class="sequence__topic">
+              {{ item.message.trigger ? 'interno · ' + item.message.trigger : 'interno' }}{{ item.message.topic ? ' · además publica en' : '' }}
+            </span>
+          }
+          @if (item.message.topic) {
+            <app-kafka-topic [name]="item.message.topic" />
+          }
+          @if (item.record; as record) {
+            <ng-container *ngTemplateOutlet="historyRecord; context: { $implicit: record }" />
+          }
+          @if (item.sagaChange; as change) {
+            <ng-container *ngTemplateOutlet="sagaState; context: { $implicit: change }" />
+          }
+        </div>
+      } @else if (item.sagaChange; as change) {
+        <!-- Evento que cambió el estado: la flecha llega hasta la caja de estado de la Saga, en la columna del orquestador -->
+        <div
+          class="sequence__to-state"
+          [style.grid-column]="orchestratorColumn() + ' / ' + (item.fromColumn + 1)"
+          [style.--span]="item.fromColumn - orchestratorColumn() + 1"
+        >
+          <div class="sequence__saga-cell">
+            <ng-container *ngTemplateOutlet="sagaState; context: { $implicit: change }" />
+          </div>
+          <div class="sequence__arrow sequence__arrow--left sequence__arrow--event sequence__arrow--to-state">
+            <ng-container *ngTemplateOutlet="kafkaLabel; context: { $implicit: item }" />
+          </div>
+        </div>
+      } @else {
+        <div
+          class="sequence__arrow sequence__arrow--{{ item.toColumn > item.fromColumn ? 'right' : 'left' }} sequence__arrow--{{ item.message.kind }}"
+          [style.grid-column]="(item.fromColumn < item.toColumn ? item.fromColumn : item.toColumn) + ' / ' + ((item.fromColumn > item.toColumn ? item.fromColumn : item.toColumn) + 1)"
+          [style.--span]="(item.fromColumn > item.toColumn ? item.fromColumn - item.toColumn : item.toColumn - item.fromColumn) + 1"
+        >
+          <ng-container *ngTemplateOutlet="kafkaLabel; context: { $implicit: item }" />
+        </div>
+      }
+    </div>
+  }
+</div>
