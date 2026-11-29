@@ -1,6 +1,7 @@
 /* ------------------------------------------------ diagrama de secuencia ------------------------------------------------ */
 /* Columna 1: estado del mensaje. Columnas 2..n: un servicio cada una, con su línea de vida. */
 .sequence {
+  --sequence-row-gap: 0.75rem;
   --sequence-columns: 2.25rem repeat(var(--participants), minmax(0, 1fr));
   padding: var(--space-md);
   border: 1px solid var(--color-border);
@@ -41,6 +42,7 @@
 .sequence__row {
   position: relative;
   min-height: 4.25rem;
+  padding-block: var(--sequence-row-gap);
 }
 
 .sequence__state,
@@ -69,11 +71,12 @@
   background-color: var(--color-surface);
 }
 
-/* Línea de vida vertical de cada servicio */
+/* Línea de vida vertical de cada servicio: cruza el padding de la fila para no cortarse */
 .sequence__lane {
   justify-self: center;
+  align-self: stretch;
   width: 2px;
-  height: 100%;
+  margin-block: calc(-1 * var(--sequence-row-gap));
   background: repeating-linear-gradient(var(--color-border) 0 6px, transparent 6px 10px);
 }
 

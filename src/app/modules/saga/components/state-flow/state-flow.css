@@ -1,5 +1,6 @@
 /* Una columna por servicio, con su línea de vida. El estado se dibuja en la columna del orquestador. */
 .state-flow {
+  --state-flow-row-gap: 0.75rem;
   padding: var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -39,6 +40,7 @@
 
 .state-flow__row {
   min-height: 5rem;
+  padding-block: var(--state-flow-row-gap);
 }
 
 .state-flow__lane,
@@ -47,11 +49,12 @@
   grid-row: 1;
 }
 
-/* Línea de vida vertical de cada servicio */
+/* Línea de vida vertical de cada servicio: cruza el padding de la fila para no cortarse */
 .state-flow__lane {
   justify-self: center;
+  align-self: stretch;
   width: 2px;
-  height: 100%;
+  margin-block: calc(-1 * var(--state-flow-row-gap));
   background: repeating-linear-gradient(var(--color-border) 0 6px, transparent 6px 10px);
 }
 
