@@ -1,6 +1,7 @@
 .saga-list__toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-md) var(--space-xl);
   margin-bottom: var(--space-md);
 }
@@ -49,6 +50,16 @@
   font-weight: 500;
   color: var(--color-text);
   background-color: var(--color-neutral-bg);
+}
+
+.saga-list__field {
+  width: 15rem;
+  max-width: 100%;
+}
+
+.saga-list__code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
 }
 
 .saga-list__type-chip {

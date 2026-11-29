@@ -8,6 +8,7 @@ import { PurchaseSagaSummaryDTO } from '../../../models/response/purchase-saga-s
 import { ResponseDTO } from '../../../models/response/response-dto';
 import { SagaDetailData } from '../../../models/saga/saga-detail-data';
 import { SagaEvent } from '../../../models/saga/saga-event';
+import { SagaQuery } from '../../../models/saga/saga-query';
 import { SagaSummary } from '../../../models/saga/saga-summary';
 import { PathRest } from '../static/path-rest';
 import { SagaSource } from './saga-source';
@@ -19,10 +20,13 @@ export class PurchaseSagaSource implements SagaSource {
 
   readonly type = 'purchase' as const;
 
-  search(statuses: string[], page: number, size: number): Observable<PageResponseDTO<SagaSummary>> {
+  search(query: SagaQuery, page: number, size: number): Observable<PageResponseDTO<SagaSummary>> {
     let params = new HttpParams().set('page', page).set('size', size);
-    if (statuses.length > 0) {
-      params = params.set('status', statuses.join(','));
+    if (query.statuses.length > 0) {
+      params = params.set('status', query.statuses.join(','));
+    }
+    if (query.resultStatuses.length > 0) {
+      params = params.set('orderStatus', query.resultStatuses.join(','));
     }
 
     return this._http

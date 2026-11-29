@@ -28,14 +28,44 @@
       }
     </div>
 
-    <div class="saga-list__filter-group">
-      <span class="saga-list__filter-label">Estado</span>
-      <mat-chip-listbox aria-label="Estado de la Saga" [value]="selectedFilter()" (change)="onFilterChange($event.value)">
-        @for (filter of statusFilters; track filter.id) {
-          <mat-chip-option [value]="filter.id">{{ filter.label }}</mat-chip-option>
+    <!-- Mismos códigos que las columnas de la tabla; el tooltip dice qué significa cada uno -->
+    <mat-form-field class="saga-list__field" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Estado de la Saga</mat-label>
+      <mat-select [value]="selectedStatus()" (selectionChange)="onStatusChange($event.value)">
+        <mat-select-trigger>
+          @if (selectedStatus() === all) {
+            Todos
+          } @else {
+            <span class="saga-list__code">{{ selectedStatus() }}</span>
+          }
+        </mat-select-trigger>
+        <mat-option [value]="all">Todos</mat-option>
+        @for (code of sagaStatusCodes; track code) {
+          <mat-option [value]="code" [matTooltip]="sagaStatuses[code].description" matTooltipPosition="right">
+            <span class="saga-list__code">{{ code }}</span>
+          </mat-option>
         }
-      </mat-chip-listbox>
-    </div>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field class="saga-list__field" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Resultado ({{ definition().reference.label }})</mat-label>
+      <mat-select [value]="selectedResult()" (selectionChange)="onResultChange($event.value)">
+        <mat-select-trigger>
+          @if (selectedResult() === all) {
+            Todos
+          } @else {
+            <span class="saga-list__code">{{ selectedResult() }}</span>
+          }
+        </mat-select-trigger>
+        <mat-option [value]="all">Todos</mat-option>
+        @for (code of resultStatusCodes(); track code) {
+          <mat-option [value]="code" [matTooltip]="definition().resultStatuses[code].description" matTooltipPosition="right">
+            <span class="saga-list__code">{{ code }}</span>
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
   </div>
 
   <app-saga-guide [definition]="definition()" />

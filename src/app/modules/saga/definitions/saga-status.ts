@@ -32,20 +32,5 @@ export const SAGA_STATUSES: Record<string, StatusInfo> = {
 };
 // FAILED existe en SagaStatusEnum, pero ninguna Saga lo asigna todavía: no se muestra hasta que se use.
 
-// Filtros de la lista: algunos agrupan varios estados.
-export interface SagaStatusFilter {
-  id: string;
-  label: string;
-  statuses: string[];
-}
-
-export const SAGA_STATUS_FILTERS: SagaStatusFilter[] = [
-  { id: 'all', label: 'Todas', statuses: [] },
-  { id: 'active', label: 'En curso', statuses: ['STARTED', 'IN_PROGRESS'] },
-  { id: 'compensating', label: 'Compensando', statuses: ['COMPENSATING'] },
-  { id: 'timed-out', label: 'Timeout', statuses: ['TIMED_OUT'] },
-  { id: 'completed', label: 'Completadas', statuses: ['COMPLETED'] },
-];
-
 // Estados en los que la Saga todavía espera a un participante.
 export const WAITING_SAGA_STATUSES = ['STARTED', 'IN_PROGRESS', 'COMPENSATING', 'TIMED_OUT'];

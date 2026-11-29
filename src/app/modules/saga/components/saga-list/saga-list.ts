@@ -2,25 +2,37 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { SagaDefinition, SagaWaitingInfo } from '../../../../models/saga/saga-definition';
+import { SagaQuery } from '../../../../models/saga/saga-query';
 import { SagaSummary } from '../../../../models/saga/saga-summary';
 import { SagaType } from '../../../../models/saga/saga-type';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { relativeTime } from '../../../../shared/utils/relative-time';
 import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../definitions/saga-definitions';
-import { SAGA_STATUSES, SAGA_STATUS_FILTERS, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
+import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
 import { SagaSourceRegistry } from '../../sources/saga-source-registry';
 import { SagaGuide } from '../saga-guide/saga-guide';
 
 const PAGE_SIZE = 20;
+const ALL = 'all';
 
-// Lista de instancias de una Saga. Tipo, filtro y página viajan en la URL (?type=&status=&page=)
+interface ListQuery {
+  type: SagaType;
+  status: string;
+  result: string;
+  page: number;
+}
+
+// Lista de instancias de una Saga. Los filtros usan los mismos códigos que muestra la tabla (estado de la Saga y de su entidad).
+// Tipo, filtros y página viajan en la URL (?type=&status=&result=&page=)
 // para que "Volver" desde el detalle regrese al mismo lugar.
 @Component({
   selector: 'app-saga-list',
@@ -33,6 +45,8 @@ const PAGE_SIZE = 20;
     MatIconModule,
     MatTooltipModule,
     MatProgressBarModule,
+    MatFormFieldModule,
+    MatSelectModule,
     StatusTag,
     SagaGuide,
   ],
@@ -47,11 +61,13 @@ export class SagaList {
   // Llegan desde los query params gracias a withComponentInputBinding().
   readonly type = input<string | undefined>();
   readonly status = input<string | undefined>();
+  readonly result = input<string | undefined>();
   readonly page = input<string | undefined>();
 
   protected readonly sagaTypes = SAGA_TYPES;
   protected readonly definitions = SAGA_DEFINITIONS;
-  protected readonly statusFilters = SAGA_STATUS_FILTERS;
+  protected readonly sagaStatusCodes = Object.keys(SAGA_STATUSES);
+  protected readonly all = ALL;
   protected readonly sagaStatuses = SAGA_STATUSES;
   protected readonly displayedColumns = ['reference', 'sagaStatus', 'currentStep', 'resultStatus', 'updatedAt', 'actions'];
   protected readonly pageSize = PAGE_SIZE;
@@ -62,17 +78,19 @@ export class SagaList {
 
   protected readonly selectedType = computed<SagaType>(() => this.resolveType());
   protected readonly definition = computed<SagaDefinition>(() => SAGA_DEFINITIONS[this.selectedType()]);
-  protected readonly selectedFilter = computed(() => this.status() ?? 'all');
+  protected readonly resultStatusCodes = computed(() => Object.keys(this.definition().resultStatuses));
+  protected readonly selectedStatus = computed(() => this.status() ?? ALL);
+  protected readonly selectedResult = computed(() => this.result() ?? ALL);
   protected readonly pageIndex = computed(() => Number(this.page() ?? 0));
 
   constructor() {
     effect((onCleanup) => {
       const source = this._sagaSourceRegistry.get(this.selectedType());
-      const statuses = this.statusFilters.find((filter) => filter.id === this.selectedFilter())?.statuses ?? [];
+      const query = this.buildQuery();
       const pageIndex = this.pageIndex();
       this.loading.set(true);
 
-      const subscription = source.search(statuses, pageIndex, PAGE_SIZE).subscribe({
+      const subscription = source.search(query, pageIndex, PAGE_SIZE).subscribe({
         next: (page) => {
           this.sagas.set(page.content);
           this.totalElements.set(page.totalElements);
@@ -85,20 +103,22 @@ export class SagaList {
   }
 
   onTypeChange(type: SagaType | undefined): void {
+    // Cada tipo de Saga tiene su propia entidad: el filtro de resultado no aplica al cambiar de tipo.
     if (type !== undefined) {
-      this.navigateToList(type, this.selectedFilter(), 0);
+      this.navigateToList({ type, status: this.selectedStatus(), result: ALL, page: 0 });
     }
   }
 
-  onFilterChange(filterId: string | undefined): void {
-    // Al tocar el chip ya elegido, Material lo deselecciona (undefined): se mantiene el filtro actual.
-    if (filterId !== undefined) {
-      this.navigateToList(this.selectedType(), filterId, 0);
-    }
+  onStatusChange(status: string): void {
+    this.navigateToList({ ...this.currentQuery(), status, page: 0 });
+  }
+
+  onResultChange(result: string): void {
+    this.navigateToList({ ...this.currentQuery(), result, page: 0 });
   }
 
   onPageChange(event: PageEvent): void {
-    this.navigateToList(this.selectedType(), this.selectedFilter(), event.pageIndex);
+    this.navigateToList({ ...this.currentQuery(), page: event.pageIndex });
   }
 
   openDetail(saga: SagaSummary): void {
@@ -120,16 +140,27 @@ export class SagaList {
     return relativeTime(saga.updatedAt ?? saga.createdAt);
   }
 
+  private buildQuery(): SagaQuery {
+    const statuses = this.selectedStatus() === ALL ? [] : [this.selectedStatus()];
+    const resultStatuses = this.selectedResult() === ALL ? [] : [this.selectedResult()];
+    return { statuses, resultStatuses };
+  }
+
+  private currentQuery(): ListQuery {
+    return { type: this.selectedType(), status: this.selectedStatus(), result: this.selectedResult(), page: this.pageIndex() };
+  }
+
   private resolveType(): SagaType {
     const type = this.type() as SagaType | undefined;
     return type && SAGA_TYPES.includes(type) ? type : SAGA_TYPES[0];
   }
 
-  private navigateToList(type: SagaType, filterId: string, pageIndex: number): void {
+  private navigateToList(query: ListQuery): void {
     const queryParams = {
-      type,
-      status: filterId === 'all' ? undefined : filterId,
-      page: pageIndex > 0 ? pageIndex : undefined,
+      type: query.type,
+      status: query.status === ALL ? undefined : query.status,
+      result: query.result === ALL ? undefined : query.result,
+      page: query.page > 0 ? query.page : undefined,
     };
     void this._router.navigate(['/admin/saga/list'], { queryParams });
   }
