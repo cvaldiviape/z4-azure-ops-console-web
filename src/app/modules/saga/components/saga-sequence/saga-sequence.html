@@ -1,19 +1,21 @@
 <ng-template #kafkaLabel let-item>
   <span class="sequence__name">{{ item.message.name }}</span>
   <span class="sequence__line"></span>
-  <span class="sequence__meta">
-    {{ item.message.description }}
-    @if (item.statusText) {
-      · <span class="sequence__status">{{ item.statusText }}</span>
+  <span class="sequence__details">
+    <span class="sequence__meta">
+      {{ item.message.description }}
+      @if (item.statusText) {
+        · <span class="sequence__status">{{ item.statusText }}</span>
+      }
+    </span>
+    <span class="sequence__topic">mensaje Kafka · {{ item.message.kind === 'command' ? 'comando' : 'evento' }}</span>
+    @if (item.message.topic) {
+      <app-kafka-topic [name]="item.message.topic" />
+    }
+    @if (item.record; as record) {
+      <ng-container *ngTemplateOutlet="historyRecord; context: { $implicit: record }" />
     }
   </span>
-  <span class="sequence__topic">mensaje Kafka · {{ item.message.kind === 'command' ? 'comando' : 'evento' }}</span>
-  @if (item.message.topic) {
-    <app-kafka-topic [name]="item.message.topic" />
-  }
-  @if (item.record; as record) {
-    <ng-container *ngTemplateOutlet="historyRecord; context: { $implicit: record }" />
-  }
 </ng-template>
 
 <!-- Datos de la fila del historial (purchase_saga_histories) que dejó el mensaje -->

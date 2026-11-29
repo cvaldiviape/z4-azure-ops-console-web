@@ -61,11 +61,13 @@
           <div class="state-flow__arrow">
             <span class="state-flow__trigger">{{ event.name }}</span>
             <span class="state-flow__line"></span>
-            <span class="state-flow__description">{{ event.description }}</span>
-            <span class="state-flow__meta">evento Kafka de {{ event.service }}</span>
-            @if (event.topic) {
-              <app-kafka-topic [name]="event.topic" />
-            }
+            <span class="state-flow__details">
+              <span class="state-flow__description">{{ event.description }}</span>
+              <span class="state-flow__meta">evento Kafka de {{ event.service }}</span>
+              @if (event.topic) {
+                <app-kafka-topic [name]="event.topic" />
+              }
+            </span>
           </div>
         </div>
       } @else {
