@@ -1,0 +1,46 @@
+<mat-expansion-panel class="saga-guide">
+  <mat-expansion-panel-header>
+    <mat-panel-title class="saga-guide__title">
+      <mat-icon>help_outline</mat-icon>
+      Cómo leer esta pantalla
+    </mat-panel-title>
+  </mat-expansion-panel-header>
+
+  <p class="saga-guide__intro">
+    Cada fila es una instancia de <strong>{{ definition().name }}</strong> ({{ definition().title }}).
+    {{ definition().description }} La orquesta <code>{{ definition().orchestrator }}</code> y coordina por Kafka a
+    @for (participant of definition().participants; track participant; let last = $last) {
+      <code>{{ participant }}</code>{{ last ? '.' : ', ' }}
+    }
+  </p>
+
+  <div class="row saga-guide__columns">
+    <div class="col-12 lg:col-6">
+      <h3 class="saga-guide__heading">Estado de la Saga · <code>{{ sagaStatusEnum }}</code></h3>
+      <p class="saga-guide__hint">Cómo va el proceso entre servicios. Es lo primero que hay que mirar.</p>
+      <dl class="saga-guide__list">
+        @for (status of sagaStatuses; track status[0]) {
+          <div class="saga-guide__item">
+            <dt><app-status-tag [code]="status[0]" [info]="status[1]" /></dt>
+            <dd>{{ status[1].description }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+
+    <div class="col-12 lg:col-6">
+      <h3 class="saga-guide__heading">
+        Resultado ({{ definition().reference.label }}) · <code>{{ definition().reference.statusEnum }}</code>
+      </h3>
+      <p class="saga-guide__hint">Cómo quedó la entidad de negocio que coordina la Saga.</p>
+      <dl class="saga-guide__list">
+        @for (status of resultStatuses(); track status[0]) {
+          <div class="saga-guide__item">
+            <dt><app-status-tag [code]="status[0]" [info]="status[1]" /></dt>
+            <dd>{{ status[1].description }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+  </div>
+</mat-expansion-panel>

@@ -1,0 +1,40 @@
+<div class="saga-map">
+  @for (mapPath of paths(); track mapPath.path.id) {
+    <div class="saga-map__path" [class.saga-map__path--taken]="mapPath.taken">
+      <div class="saga-map__path-header">
+        <span class="saga-map__path-title">{{ mapPath.path.title }}</span>
+        @if (mapPath.taken) {
+          <span class="saga-map__badge">Camino que siguió esta Saga</span>
+        } @else if (mapPath.path.kind === 'compensation') {
+          <span class="saga-map__path-kind">Compensación</span>
+        }
+      </div>
+
+      <ol class="saga-map__steps">
+        @for (mapStep of mapPath.steps; track $index; let last = $last) {
+          <li class="saga-map__step saga-map__step--{{ mapStep.state }}">
+            <span class="saga-map__node" [matTooltip]="stateText[mapStep.state]">
+              <mat-icon>{{ stateIcon[mapStep.state] }}</mat-icon>
+            </span>
+            <span class="saga-map__title">{{ mapStep.step.title }}</span>
+            <span class="saga-map__service">{{ mapStep.step.service }}</span>
+            @if (mapStep.step.command) {
+              <span class="saga-map__command">{{ mapStep.step.command }}</span>
+            }
+          </li>
+          @if (!last) {
+            <li class="saga-map__arrow" aria-hidden="true"><mat-icon>arrow_forward</mat-icon></li>
+          }
+        }
+      </ol>
+    </div>
+  }
+
+  <ul class="saga-map__legend">
+    <li><span class="saga-map__dot saga-map__dot--done"></span>Hecho</li>
+    <li><span class="saga-map__dot saga-map__dot--failed"></span>Respondió con error</li>
+    <li><span class="saga-map__dot saga-map__dot--current"></span>Esperando respuesta</li>
+    <li><span class="saga-map__dot saga-map__dot--stopped"></span>Detenido</li>
+    <li><span class="saga-map__dot saga-map__dot--pending"></span>Pendiente</li>
+  </ul>
+</div>

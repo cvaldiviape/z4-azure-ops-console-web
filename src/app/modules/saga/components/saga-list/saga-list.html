@@ -1,61 +1,122 @@
 <section class="saga-list">
-  <header class="saga-list__header">
-    <h1>{{ title() }}</h1>
-
-    <mat-form-field class="saga-list__filter" appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Estado de la Saga</mat-label>
-      <mat-select [value]="status() ?? null" (selectionChange)="onStatusChange($event.value)">
-        <mat-option [value]="null">Todos</mat-option>
-        @for (status of statuses; track status) {
-          <mat-option [value]="status">{{ status }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+  <header class="page-header">
+    <div>
+      <h1 class="page-header__title">Sagas</h1>
+      <p class="page-header__subtitle">
+        Instancias de cada Saga: en qué estado están, a qué servicio esperan y cómo terminaron.
+      </p>
+    </div>
   </header>
 
+  <div class="saga-list__toolbar">
+    <div class="saga-list__filter-group">
+      <span class="saga-list__filter-label">Saga</span>
+      <!-- Con un solo tipo de Saga no hay nada que elegir: se muestra cuál es. Con varios, se elige con chips. -->
+      @if (sagaTypes.length > 1) {
+        <mat-chip-listbox aria-label="Tipo de Saga" [value]="selectedType()" (change)="onTypeChange($event.value)">
+          @for (type of sagaTypes; track type) {
+            <mat-chip-option [value]="type">
+              <span class="saga-list__type-chip">{{ definitions[type].name }}</span>
+            </mat-chip-option>
+          }
+        </mat-chip-listbox>
+      } @else {
+        <div class="saga-list__type">
+          <span class="saga-list__type-name">{{ definition().name }}</span>
+          <span class="saga-list__type-description">{{ definition().title }} · orquestada por <code>{{ definition().orchestrator }}</code></span>
+        </div>
+      }
+    </div>
+
+    <div class="saga-list__filter-group">
+      <span class="saga-list__filter-label">Estado</span>
+      <mat-chip-listbox aria-label="Estado de la Saga" [value]="selectedFilter()" (change)="onFilterChange($event.value)">
+        @for (filter of statusFilters; track filter.id) {
+          <mat-chip-option [value]="filter.id">{{ filter.label }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
+  </div>
+
+  <app-saga-guide [definition]="definition()" />
+
   <div class="saga-list__card">
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate" />
-    }
+    <div class="saga-list__progress">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+    </div>
 
     <table mat-table [dataSource]="sagas()" class="saga-list__table">
-      <ng-container matColumnDef="orderId">
-        <th mat-header-cell *matHeaderCellDef>Pedido</th>
+      <ng-container matColumnDef="reference">
+        <th mat-header-cell *matHeaderCellDef>{{ definition().name }}</th>
         <td mat-cell *matCellDef="let saga">
-          <a class="saga-list__link" [routerLink]="['/admin/saga/detail', saga.orderId]">#{{ saga.orderId }}</a>
+          <span class="saga-list__reference">
+            {{ definition().reference.label }}
+            <span class="saga-list__id">{{ definition().reference.idName }}: {{ saga.referenceId }}</span>
+          </span>
+          <span class="saga-list__secondary">Creado {{ saga.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
         </td>
       </ng-container>
 
       <ng-container matColumnDef="sagaStatus">
-        <th mat-header-cell *matHeaderCellDef>Saga</th>
+        <th mat-header-cell *matHeaderCellDef>Estado de la Saga</th>
         <td mat-cell *matCellDef="let saga">
-          <span class="status status--{{ sagaTone(saga.sagaStatus) }}">{{ saga.sagaStatus }}</span>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="orderStatus">
-        <th mat-header-cell *matHeaderCellDef>Pedido</th>
-        <td mat-cell *matCellDef="let saga">
-          <span class="status status--{{ orderTone(saga.orderStatus) }}">{{ saga.orderStatus }}</span>
+          <app-status-tag [code]="saga.sagaStatus" [info]="sagaStatuses[saga.sagaStatus]" />
+          @if (waitingFor(saga); as waiting) {
+            <span class="saga-list__secondary saga-list__waiting">
+              {{ saga.sagaStatus === 'TIMED_OUT' ? 'Esperaba a' : 'Esperando a' }} <code>{{ waiting.service }}</code>
+            </span>
+          }
         </td>
       </ng-container>
 
       <ng-container matColumnDef="currentStep">
-        <th mat-header-cell *matHeaderCellDef>Último paso</th>
-        <td mat-cell *matCellDef="let saga" class="mono">{{ saga.currentStep }}</td>
+        <th mat-header-cell *matHeaderCellDef>Último evento</th>
+        <td mat-cell *matCellDef="let saga">
+          <span class="saga-list__step">{{ saga.currentStep }}</span>
+          <span class="saga-list__secondary">{{ eventService(saga.currentStep) }}</span>
+        </td>
       </ng-container>
 
-      <ng-container matColumnDef="createdAt">
-        <th mat-header-cell *matHeaderCellDef>Creada</th>
-        <td mat-cell *matCellDef="let saga">{{ saga.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+      <ng-container matColumnDef="resultStatus">
+        <th mat-header-cell *matHeaderCellDef>Resultado ({{ definition().reference.label }})</th>
+        <td mat-cell *matCellDef="let saga">
+          <app-status-tag [code]="saga.resultStatus" [info]="definition().resultStatuses[saga.resultStatus]" />
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="updatedAt">
+        <th mat-header-cell *matHeaderCellDef>Última actividad</th>
+        <td mat-cell *matCellDef="let saga" class="saga-list__date">
+          <span [matTooltip]="(saga.updatedAt ?? saga.createdAt | date: 'dd/MM/yyyy HH:mm:ss') ?? ''">{{ lastActivity(saga) }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let saga" class="saga-list__actions">
+          <button
+            mat-icon-button
+            type="button"
+            matTooltip="Ver detalle"
+            [attr.aria-label]="'Ver detalle de ' + definition().reference.idName + ' ' + saga.referenceId"
+            (click)="openDetail(saga); $event.stopPropagation()"
+          >
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-      <tr class="mat-row" *matNoDataRow>
-        <td class="saga-list__empty" [attr.colspan]="displayedColumns.length">
+      <tr mat-row *matRowDef="let row; columns: displayedColumns" class="saga-list__row" (click)="openDetail(row)"></tr>
+      <tr class="mat-mdc-row" *matNoDataRow>
+        <td [attr.colspan]="displayedColumns.length">
           @if (!loading()) {
-            No hay Sagas con este filtro.
+            <div class="saga-list__empty">
+              <mat-icon class="saga-list__empty-icon">inbox</mat-icon>
+              <p>No hay Sagas con este filtro.</p>
+            </div>
           }
         </td>
       </tr>

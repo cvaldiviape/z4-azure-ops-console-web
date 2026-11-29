@@ -6,7 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
 
-// Barra superior: abre o cierra el sidebar, busca un pedido por su id y cierra la sesión.
+// Barra superior: abre o cierra el sidebar, busca la Saga de un pedido por su id y cierra la sesión.
 @Component({
   selector: 'app-navbar',
   imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
@@ -29,7 +29,7 @@ export class Navbar {
     if (!/^\d+$/.test(orderId)) {
       return;
     }
-    void this._router.navigate(['/admin/saga/detail', orderId]);
+    void this._router.navigate(['/admin/saga/detail', 'purchase', orderId]);
     this.orderId = '';
   }
 }

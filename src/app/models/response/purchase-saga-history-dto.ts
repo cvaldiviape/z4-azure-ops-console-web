@@ -1,10 +1,8 @@
-import { OrderStatus, SagaStatus } from '../types/saga-status';
-
 export interface PurchaseSagaHistoryDTO {
   eventType: string;
   eventId: string;
-  orderStatus: OrderStatus;
-  sagaStatus: SagaStatus;
+  orderStatus: string; // OrderStatusEnum
+  sagaStatus: string; // SagaStatusEnum
   errorMessage: string | null;
   createdAt: string;
 }

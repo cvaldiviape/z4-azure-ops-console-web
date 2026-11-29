@@ -1,70 +1,135 @@
 <section class="saga-detail">
-  <nav class="saga-detail__breadcrumb">
-    <a routerLink="/admin/saga/list">Sagas</a>
-    <span>/</span>
-    <span>Pedido {{ orderId() }}</span>
-  </nav>
+  <button mat-button type="button" class="saga-detail__back" (click)="goBack()">
+    <mat-icon>arrow_back</mat-icon>
+    Volver a Sagas
+  </button>
 
-  @if (loading()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
+  <header class="page-header">
+    <div>
+      <span class="saga-detail__eyebrow">{{ definition().name }} · {{ definition().title }}</span>
+      <h1 class="page-header__title">
+        {{ definition().reference.label }}
+        <span class="saga-detail__id">{{ definition().reference.idName }}: {{ referenceId() }}</span>
+      </h1>
+      <p class="page-header__subtitle">
+        Orquestada por <code>{{ definition().orchestrator }}</code>. Participan
+        @for (participant of definition().participants; track participant; let last = $last) {
+          <code>{{ participant }}</code>{{ last ? '.' : ', ' }}
+        }
+      </p>
+    </div>
+
+    @if (detail()) {
+      <a mat-stroked-button [href]="grafanaUrl()" target="_blank" rel="noopener">
+        <mat-icon>monitoring</mat-icon>
+        Logs en Grafana
+      </a>
+    }
+  </header>
+
+  <div class="saga-detail__progress">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+  </div>
 
   @if (notFound()) {
-    <div class="saga-detail__card saga-detail__empty">No existe una Saga para el pedido {{ orderId() }}.</div>
+    <div class="card saga-detail__empty">
+      <mat-icon class="saga-detail__empty-icon">search_off</mat-icon>
+      <p>No existe una {{ definition().name }} con {{ definition().reference.idName }} {{ referenceId() }}.</p>
+    </div>
   }
 
   @if (detail(); as sagaDetail) {
-    <div class="row saga-detail__summary">
-      <div class="col-12 sm:col-6 lg:col-3">
-        <div class="saga-detail__metric">
-          <span class="saga-detail__metric-label">Pedido</span>
-          <span class="status status--{{ orderStatusTone[sagaDetail.saga.orderStatus] }}">{{ sagaDetail.saga.orderStatus }}</span>
+    <div class="row saga-detail__status">
+      <div class="col-12 md:col-6">
+        <div class="card status-card">
+          <span class="status-card__label">Estado de la Saga · <code>SagaStatusEnum</code></span>
+          <app-status-tag [code]="sagaDetail.summary.sagaStatus" [info]="sagaStatusInfo()" />
+          <p class="status-card__description">{{ sagaStatusInfo()?.description }}</p>
+          @if (waitingFor(); as waiting) {
+            <p class="status-card__waiting">
+              <mat-icon>hourglass_top</mat-icon>
+              {{ sagaDetail.summary.sagaStatus === 'TIMED_OUT' ? 'Esperaba a' : 'Esperando a' }}
+              <code>{{ waiting.service }}</code> para {{ waiting.action }}.
+            </p>
+          }
         </div>
       </div>
-      <div class="col-12 sm:col-6 lg:col-3">
-        <div class="saga-detail__metric">
-          <span class="saga-detail__metric-label">Saga</span>
-          <span class="status status--{{ sagaStatusTone[sagaDetail.saga.sagaStatus] }}">{{ sagaDetail.saga.sagaStatus }}</span>
+      <div class="col-12 md:col-6">
+        <div class="card status-card">
+          <span class="status-card__label">
+            Resultado ({{ definition().reference.label }}) · <code>{{ definition().reference.statusEnum }}</code>
+          </span>
+          <app-status-tag [code]="sagaDetail.summary.resultStatus" [info]="resultStatusInfo()" />
+          <p class="status-card__description">{{ resultStatusInfo()?.description }}</p>
         </div>
       </div>
-      <div class="col-12 sm:col-6 lg:col-3">
-        <div class="saga-detail__metric">
-          <span class="saga-detail__metric-label">Duración</span>
-          <span class="saga-detail__metric-value">
+    </div>
+
+    @if (sagaDetail.summary.errorMessage) {
+      <div class="saga-detail__error">
+        <mat-icon>error</mat-icon>
+        <span>{{ sagaDetail.summary.errorMessage }}</span>
+      </div>
+    }
+
+    <div class="card saga-detail__facts">
+      <dl class="row">
+        <div class="col-12 sm:col-6 lg:col-3">
+          <dt>correlationId</dt>
+          <dd>
+            <button type="button" class="saga-detail__copy" matTooltip="Copiar" (click)="copyCorrelationId()">
+              {{ sagaDetail.summary.correlationId }}
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </dd>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-3">
+          <dt>currentStep (último evento)</dt>
+          <dd class="saga-detail__mono">{{ sagaDetail.summary.currentStep }}</dd>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-2">
+          <dt>Creada</dt>
+          <dd>{{ sagaDetail.summary.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-2">
+          <dt>Última actividad</dt>
+          <dd>{{ lastActivity() }} · {{ sagaDetail.summary.updatedAt ?? sagaDetail.summary.createdAt | date: 'dd/MM HH:mm:ss' }}</dd>
+        </div>
+        <div class="col-12 sm:col-6 lg:col-2">
+          <dt>Duración</dt>
+          <dd>
             @if (durationInSeconds(); as seconds) {
               {{ seconds.toFixed(1) }} s
             } @else {
               —
             }
-          </span>
+          </dd>
         </div>
-      </div>
-      <div class="col-12 sm:col-6 lg:col-3">
-        <div class="saga-detail__metric">
-          <span class="saga-detail__metric-label">Creada</span>
-          <span class="saga-detail__metric-value">{{ sagaDetail.saga.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-        </div>
-      </div>
+        @if (sagaDetail.summary.timedOutAt) {
+          <div class="col-12 sm:col-6 lg:col-3">
+            <dt>timedOutAt</dt>
+            <dd>{{ sagaDetail.summary.timedOutAt | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          </div>
+        }
+      </dl>
     </div>
 
-    <div class="saga-detail__card">
-      <header class="saga-detail__card-header">
-        <h2>Línea de tiempo</h2>
-        <span class="mono saga-detail__correlation">{{ sagaDetail.saga.correlationId }}</span>
+    <div class="card">
+      <header class="card__header">
+        <h2>Mapa de la Saga</h2>
+        <span class="card__hint">Caminos que define {{ definition().name }} y por dónde fue esta instancia</span>
       </header>
+      <app-saga-map [definition]="definition()" [events]="sagaDetail.events" [sagaStatus]="sagaDetail.summary.sagaStatus" />
+    </div>
 
-      <app-saga-timeline [timeline]="sagaDetail.timeline" />
-
-      <footer class="saga-detail__actions">
-        <a mat-stroked-button [href]="grafanaUrl()" target="_blank" rel="noopener">
-          <mat-icon>monitoring</mat-icon>
-          Ver logs en Grafana
-        </a>
-        <button mat-stroked-button type="button" (click)="copyCorrelationId()">
-          <mat-icon>content_copy</mat-icon>
-          Copiar correlationId
-        </button>
-      </footer>
+    <div class="card">
+      <header class="card__header">
+        <h2>Registro de eventos</h2>
+        <span class="card__hint">{{ sagaDetail.events.length }} eventos · <code>purchase_saga_histories</code></span>
+      </header>
+      <app-saga-event-log [definition]="definition()" [events]="sagaDetail.events" />
     </div>
   }
 </section>

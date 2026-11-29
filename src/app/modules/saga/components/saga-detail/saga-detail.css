@@ -1,53 +1,48 @@
-.saga-detail__breadcrumb {
+.saga-detail {
   display: flex;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-  font-size: var(--font-size-sm);
+  flex-direction: column;
+}
+
+.saga-detail__back {
+  align-self: flex-start;
+  margin: 0 0 var(--space-sm) calc(var(--space-sm) * -1);
   color: var(--color-text-secondary);
 }
 
-.saga-detail__breadcrumb a {
+.saga-detail__eyebrow {
+  display: block;
+  margin-bottom: var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
-/* grid.css agrega padding en .row; aquí se compensa para alinear con la tarjeta */
-.saga-detail__summary {
-  margin: 0 calc(var(--space-xs) * -1) var(--space-md);
-  padding: 0;
-}
-
-.saga-detail__summary > [class*='col-'] {
-  padding: var(--space-xs);
-}
-
-.saga-detail__metric {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
-  padding: var(--space-md);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.saga-detail__metric-label {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-}
-
-.saga-detail__metric-value {
+.saga-detail__id {
+  margin-left: var(--space-xs);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
   font-weight: 500;
+  vertical-align: middle;
+  background-color: var(--color-neutral-bg);
 }
 
-.saga-detail__card {
+.saga-detail__progress {
+  height: 4px;
+  margin-bottom: var(--space-sm);
+}
+
+.card {
+  margin-bottom: var(--space-md);
   padding: var(--space-lg);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
 
-.saga-detail__card-header {
+.card__header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -56,24 +51,143 @@
   margin-bottom: var(--space-lg);
 }
 
-.saga-detail__card-header h2 {
-  font-size: 1rem;
+.card__header h2 {
+  font-size: 1.0625rem;
   font-weight: 500;
 }
 
-.saga-detail__correlation {
+.card__hint {
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
-.saga-detail__actions {
+/* grid.css agrega padding en .row y .col-*: aquí se ajusta para alinear con las tarjetas */
+.saga-detail__status {
+  margin: 0 calc(var(--space-sm) * -1);
+  padding: 0;
+}
+
+.saga-detail__status > [class*='col-'] {
+  padding: 0 var(--space-sm);
+}
+
+.status-card {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-sm);
-  margin-top: var(--space-lg);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-border);
+  height: calc(100% - var(--space-md));
+}
+
+.status-card__label {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.status-card__description {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.status-card__waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-info);
+}
+
+.status-card__waiting mat-icon {
+  width: 1rem;
+  height: 1rem;
+  font-size: 1rem;
+}
+
+.saga-detail__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  background-color: var(--color-danger-bg);
+}
+
+.saga-detail__facts {
+  padding: var(--space-md) var(--space-lg);
+}
+
+.saga-detail__facts .row {
+  margin: 0 calc(var(--space-sm) * -1);
+  padding: 0;
+}
+
+.saga-detail__facts [class*='col-'] {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.saga-detail__facts dt {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.saga-detail__facts dd {
+  margin: 0.125rem 0 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.saga-detail__mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.saga-detail__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.saga-detail__copy:hover {
+  color: var(--color-primary);
+}
+
+.saga-detail__copy mat-icon {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  font-size: 0.875rem;
 }
 
 .saga-detail__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
   color: var(--color-text-secondary);
+}
+
+.saga-detail__empty-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 2.5rem;
+  color: var(--color-text-muted);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-neutral-bg);
 }

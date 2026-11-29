@@ -24,16 +24,7 @@ export class AdminLayout implements OnInit {
   protected readonly openSidebar = signal(false);
   protected readonly sizeDisplay = signal<SizeDisplay>('xl');
   protected readonly items: Item[] = [
-    {
-      title: 'Sagas',
-      icon: 'account_tree',
-      subMenu: [
-        { subTitle: 'Todas', subIcon: 'list', path: '/admin/saga/list' },
-        { subTitle: 'En curso', subIcon: 'sync', path: '/admin/saga/list', queryParams: { status: 'IN_PROGRESS' } },
-        { subTitle: 'Compensando', subIcon: 'undo', path: '/admin/saga/list', queryParams: { status: 'COMPENSATING' } },
-        { subTitle: 'Con timeout', subIcon: 'timer_off', path: '/admin/saga/list', queryParams: { status: 'TIMED_OUT' } },
-      ],
-    },
+    { title: 'Sagas', icon: 'account_tree', path: '/admin/saga' },
   ];
 
   ngOnInit(): void {

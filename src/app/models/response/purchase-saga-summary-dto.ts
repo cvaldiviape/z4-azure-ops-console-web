@@ -1,10 +1,8 @@
-import { OrderStatus, SagaStatus } from '../types/saga-status';
-
 export interface PurchaseSagaSummaryDTO {
   orderId: number;
   correlationId: string;
-  orderStatus: OrderStatus;
-  sagaStatus: SagaStatus;
+  orderStatus: string; // OrderStatusEnum
+  sagaStatus: string; // SagaStatusEnum
   currentStep: string;
   errorMessage: string | null;
   createdAt: string;
