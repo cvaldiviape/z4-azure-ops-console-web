@@ -25,6 +25,7 @@ export class AdminLayout implements OnInit {
   protected readonly sizeDisplay = signal<SizeDisplay>('xl');
   protected readonly items: Item[] = [
     { title: 'Sagas', icon: 'account_tree', path: '/admin/saga' },
+    { title: 'Bandeja DLT', icon: 'report', path: '/admin/dead-letter' },
   ];
 
   ngOnInit(): void {

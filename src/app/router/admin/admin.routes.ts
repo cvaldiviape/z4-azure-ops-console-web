@@ -11,6 +11,10 @@ export const ADMIN_ROUTES: Routes = [
         path: 'saga',
         loadChildren: () => import('../../modules/saga/saga.routes').then((m) => m.SAGA_ROUTES),
       },
+      {
+        path: 'dead-letter',
+        loadChildren: () => import('../../modules/dead-letter/dead-letter.routes').then((m) => m.DEAD_LETTER_ROUTES),
+      },
       { path: '**', redirectTo: 'saga' },
     ],
   },

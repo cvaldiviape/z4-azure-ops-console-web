@@ -1,0 +1,164 @@
+<section class="dead-letter-list">
+  <header class="page-header">
+    <div>
+      <h1 class="page-header__title">Bandeja DLT</h1>
+      <p class="page-header__subtitle">
+        Mensajes de Kafka que un servicio no pudo procesar. Revisa el error y decide: reprocesarlo o descartarlo.
+      </p>
+    </div>
+    <button mat-stroked-button type="button" (click)="refresh()">
+      <mat-icon>refresh</mat-icon>
+      Actualizar
+    </button>
+  </header>
+
+  <app-dead-letter-stats
+    [counts]="counts()"
+    [selectedStatus]="query().status"
+    [selectedTopic]="query().topic"
+    (statusSelected)="onStatusChange($event)"
+    (topicSelected)="onTopicChange(query().topic === $event ? all : $event)"
+  />
+
+  <div class="dead-letter-list__toolbar">
+    <div class="dead-letter-list__filter-group">
+      <span class="dead-letter-list__filter-label">Estado</span>
+      <mat-chip-listbox aria-label="Estado del mensaje" [value]="query().status" (change)="onStatusChange($event.value)">
+        @for (code of statusCodes; track code) {
+          <mat-chip-option [value]="code">{{ statuses[code].label }}</mat-chip-option>
+        }
+        <mat-chip-option [value]="all">Todos</mat-chip-option>
+      </mat-chip-listbox>
+    </div>
+
+    <mat-form-field class="dead-letter-list__field" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Topic de origen</mat-label>
+      <mat-select [value]="query().topic" (selectionChange)="onTopicChange($event.value)">
+        <mat-option [value]="all">Todos</mat-option>
+        @for (topic of topics(); track topic) {
+          <mat-option [value]="topic">{{ topic }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field class="dead-letter-list__field dead-letter-list__field--order" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>orderId</mat-label>
+      <input matInput inputmode="numeric" [ngModel]="orderIdInput()" (ngModelChange)="orderIdInput.set($event)" (keyup.enter)="searchOrder()" />
+      @if (query().orderId) {
+        <button matIconSuffix mat-icon-button type="button" aria-label="Quitar filtro de orderId" (click)="clearOrder()">
+          <mat-icon>close</mat-icon>
+        </button>
+      } @else {
+        <button matIconSuffix mat-icon-button type="button" aria-label="Buscar por orderId" (click)="searchOrder()">
+          <mat-icon>search</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="dead-letter-list__card">
+    <div class="dead-letter-list__progress">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+    </div>
+
+    <table mat-table [dataSource]="messages()" class="dead-letter-list__table">
+      <ng-container matColumnDef="message">
+        <th mat-header-cell *matHeaderCellDef>Mensaje</th>
+        <td mat-cell *matCellDef="let message">
+          <span class="dead-letter-list__event">
+            {{ message.eventType ?? 'sin eventType' }}
+            <span class="dead-letter-list__id">#{{ message.id }}</span>
+          </span>
+          <span class="dead-letter-list__secondary" [matTooltip]="(message.receivedAt | date: 'dd/MM/yyyy HH:mm:ss') ?? ''">
+            Llegó {{ received(message) }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let message">
+          <app-status-tag [code]="message.status" [info]="statuses[message.status]" />
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="origin">
+        <th mat-header-cell *matHeaderCellDef>Origen</th>
+        <td mat-cell *matCellDef="let message">
+          <app-kafka-topic [name]="message.originalTopic" />
+          @if (consumerOf(message.originalTopic); as consumer) {
+            <span class="dead-letter-list__secondary">falló en <code>{{ consumer }}</code></span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="error">
+        <th mat-header-cell *matHeaderCellDef>Error</th>
+        <td mat-cell *matCellDef="let message" class="dead-letter-list__error">
+          <span class="dead-letter-list__exception">{{ shortClass(message.exceptionCauseClass) || 'Excepción desconocida' }}</span>
+          @if (message.exceptionMessage) {
+            <span class="dead-letter-list__secondary dead-letter-list__exception-message" [matTooltip]="message.exceptionMessage">
+              {{ message.exceptionMessage }}
+            </span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="order">
+        <th mat-header-cell *matHeaderCellDef>Pedido</th>
+        <td mat-cell *matCellDef="let message">
+          @if (message.aggregateId) {
+            <a
+              class="dead-letter-list__order"
+              matTooltip="Ver la Saga de este pedido"
+              [routerLink]="['/admin/saga/detail', 'purchase', message.aggregateId]"
+              (click)="$event.stopPropagation()"
+            >
+              orderId: {{ message.aggregateId }}
+            </a>
+          } @else {
+            <span class="dead-letter-list__secondary">—</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let message" class="dead-letter-list__actions">
+          <button
+            mat-icon-button
+            type="button"
+            matTooltip="Ver detalle"
+            [attr.aria-label]="'Ver detalle del mensaje ' + message.id"
+            (click)="openDetail(message); $event.stopPropagation()"
+          >
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns" class="dead-letter-list__row" (click)="openDetail(row)"></tr>
+      <tr class="mat-mdc-row" *matNoDataRow>
+        <td [attr.colspan]="displayedColumns.length">
+          @if (!loading()) {
+            <div class="dead-letter-list__empty">
+              <mat-icon class="dead-letter-list__empty-icon">{{ query().status === 'PENDING' ? 'task_alt' : 'inbox' }}</mat-icon>
+              <p>{{ query().status === 'PENDING' ? 'No hay mensajes pendientes de revisar.' : 'No hay mensajes con este filtro.' }}</p>
+            </div>
+          }
+        </td>
+      </tr>
+    </table>
+
+    <mat-paginator
+      [length]="totalElements()"
+      [pageSize]="pageSize"
+      [pageIndex]="query().page"
+      [hidePageSize]="true"
+      (page)="onPageChange($event)"
+    />
+  </div>
+</section>

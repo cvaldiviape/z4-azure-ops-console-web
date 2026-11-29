@@ -1,0 +1,151 @@
+.dead-letter-list__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.dead-letter-list__filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.dead-letter-list__filter-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.dead-letter-list__field {
+  width: 20rem;
+  max-width: 100%;
+}
+
+.dead-letter-list__field--order {
+  width: 11rem;
+}
+
+.dead-letter-list__card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* Reserva el alto de la barra para que la tabla no salte al cargar */
+.dead-letter-list__progress {
+  height: 4px;
+}
+
+.dead-letter-list__table {
+  width: 100%;
+}
+
+.dead-letter-list__table th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.dead-letter-list__table td {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+  vertical-align: middle;
+}
+
+.dead-letter-list__row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.dead-letter-list__row:hover {
+  background-color: #f7f8fc;
+}
+
+.dead-letter-list__row:hover .dead-letter-list__event {
+  color: var(--color-primary);
+}
+
+.dead-letter-list__event {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.dead-letter-list__id {
+  margin-left: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  color: var(--color-text);
+  background-color: var(--color-neutral-bg);
+}
+
+.dead-letter-list__secondary {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.dead-letter-list__secondary code {
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+}
+
+.dead-letter-list__error {
+  max-width: 22rem;
+}
+
+.dead-letter-list__exception {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-danger);
+}
+
+/* Mensaje de la excepción en una línea; completo en el tooltip */
+.dead-letter-list__exception-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dead-letter-list__order {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.dead-letter-list__order:hover {
+  text-decoration: underline;
+}
+
+.dead-letter-list__actions {
+  width: 3.5rem;
+  text-align: right;
+  color: var(--color-text-muted);
+}
+
+.dead-letter-list__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xl);
+  color: var(--color-text-secondary);
+}
+
+.dead-letter-list__empty-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 2.5rem;
+  color: var(--color-text-muted);
+}

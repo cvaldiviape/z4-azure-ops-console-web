@@ -5,18 +5,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
-import { environment } from '../../../../../environments/environment';
+import { Router, RouterLink } from '@angular/router';
 import { SagaDefinition, SagaWaitingInfo } from '../../../../models/saga/saga-definition';
 import { SagaDetailData } from '../../../../models/saga/saga-detail-data';
 import { StatusInfo } from '../../../../models/saga/saga-status-info';
 import { SagaType } from '../../../../models/saga/saga-type';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { SnackBarService } from '../../../../shared/services/snack-bar.service';
+import { grafanaLogsUrl } from '../../../../shared/utils/grafana-logs-url';
 import { relativeTime } from '../../../../shared/utils/relative-time';
 import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../definitions/saga-definitions';
 import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
 import { SagaSourceRegistry } from '../../sources/saga-source-registry';
+import { DeadLetterService } from '../../../dead-letter/services/dead-letter.service';
 import { SagaLegend } from '../saga-legend/saga-legend';
 import { SagaMap } from '../saga-map/saga-map';
 import { StateFlow } from '../state-flow/state-flow';
@@ -31,6 +32,7 @@ import { StateFlow } from '../state-flow/state-flow';
     MatTooltipModule,
     MatProgressBarModule,
     MatTabsModule,
+    RouterLink,
     StatusTag,
     StateFlow,
     SagaLegend,
@@ -45,6 +47,7 @@ export class SagaDetail {
   private readonly _location = inject(Location);
   private readonly _sagaSourceRegistry = inject(SagaSourceRegistry);
   private readonly _snackBarService = inject(SnackBarService);
+  private readonly _deadLetterService = inject(DeadLetterService);
 
   // Llegan desde la ruta detail/:type/:referenceId gracias a withComponentInputBinding().
   readonly type = input.required<string>();
@@ -53,6 +56,7 @@ export class SagaDetail {
   protected readonly detail = signal<SagaDetailData | null>(null);
   protected readonly loading = signal(false);
   protected readonly notFound = signal(false);
+  protected readonly pendingDeadLetters = signal(0);
 
   protected readonly sagaType = computed<SagaType>(() => this.resolveType());
   protected readonly definition = computed<SagaDefinition>(() => SAGA_DEFINITIONS[this.sagaType()]);
@@ -80,6 +84,17 @@ export class SagaDetail {
           this.notFound.set(true);
           this.loading.set(false);
         },
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+
+    // Mensajes de esta instancia que siguen en la bandeja DLT: suelen explicar por qué la Saga se detuvo.
+    effect((onCleanup) => {
+      const filter = { aggregateId: this.referenceId(), status: 'PENDING' };
+      this.pendingDeadLetters.set(0);
+      const subscription = this._deadLetterService.search(filter, 0, 1).subscribe({
+        next: (page) => this.pendingDeadLetters.set(page.totalElements),
+        error: () => this.pendingDeadLetters.set(0),
       });
       onCleanup(() => subscription.unsubscribe());
     });
@@ -142,12 +157,8 @@ export class SagaDetail {
     return summary ? relativeTime(summary.updatedAt ?? summary.createdAt) : '—';
   }
 
-  // Abre Grafana Explore con los logs de esta Saga en todos los servicios (por su correlationId).
   private buildGrafanaUrl(): string {
     const correlationId = this.detail()?.summary.correlationId ?? '';
-    const query = `{service_name=~".+"} |= "${correlationId}"`;
-    const panes = { logs: { datasource: 'loki', queries: [{ refId: 'A', expr: query }], range: { from: 'now-7d', to: 'now' } } };
-    const encodedPanes = encodeURIComponent(JSON.stringify(panes));
-    return `${environment.grafanaUrl}/explore?schemaVersion=1&panes=${encodedPanes}`;
+    return grafanaLogsUrl(correlationId);
   }
 }

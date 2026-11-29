@@ -1,6 +1,6 @@
 # ops-console-web
 
-Consola técnica de Z4 para seguir las Sagas de compra y, más adelante, la bandeja DLT. Solo entran usuarios con rol `ADMIN`. Angular 22 + Angular Material, con CSS propio y el `grid.css` de 12 columnas.
+Consola técnica de Z4 para seguir las Sagas de compra y revisar la bandeja DLT (reprocesar o descartar mensajes fallidos). Solo entran usuarios con rol `ADMIN`. Angular 22 + Angular Material, con CSS propio y el `grid.css` de 12 columnas.
 
 ## Requisitos
 
@@ -8,7 +8,7 @@ Consola técnica de Z4 para seguir las Sagas de compra y, más adelante, la band
 |-----|---------------|---------|---------------------------------------------------------------------|
 | 1   | Node          | 26 LTS  | `nvm install --lts` (Angular 22 no acepta Node 21)                  |
 | 2   | Angular CLI   | 22      | `npm install -g @angular/cli@22`                                    |
-| 3   | Backend       | —       | Docker arriba, auth-service (8081) y order-service (8082) corriendo |
+| 3   | Backend       | —       | Docker arriba, auth (8081), order (8082) y ops-service (8085)       |
 | 4   | Usuario ADMIN | —       | Fila en `user_roles` de `auth_db` con el rol `ADMIN`                |
 
 ## Ejecutar

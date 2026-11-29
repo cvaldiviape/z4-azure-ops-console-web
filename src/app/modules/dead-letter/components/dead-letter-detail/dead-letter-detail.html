@@ -1,0 +1,224 @@
+<section class="dead-letter-detail">
+  <button mat-button type="button" class="dead-letter-detail__back" (click)="goBack()">
+    <mat-icon>arrow_back</mat-icon>
+    Volver a la bandeja
+  </button>
+
+  @if (message(); as deadLetter) {
+    <header class="page-header">
+      <div>
+        <span class="dead-letter-detail__eyebrow">Mensaje del DLT · #{{ deadLetter.id }}</span>
+        <h1 class="page-header__title">
+          {{ deadLetter.eventType ?? 'sin eventType' }}
+          <app-status-tag [code]="deadLetter.status" [info]="statusInfo()" />
+        </h1>
+        <p class="page-header__subtitle">
+          Llegó por <app-kafka-topic [name]="deadLetter.originalTopic" />
+          @if (consumer()) {
+            y falló al consumirlo <code>{{ consumer() }}</code>.
+          }
+        </p>
+      </div>
+
+      @if (deadLetter.correlationId) {
+        <a mat-stroked-button [href]="grafanaUrl()" target="_blank" rel="noopener">
+          <mat-icon>monitoring</mat-icon>
+          Logs en Grafana
+        </a>
+      }
+    </header>
+  }
+
+  <div class="dead-letter-detail__progress">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+  </div>
+
+  @if (notFound()) {
+    <div class="card dead-letter-detail__empty">
+      <mat-icon class="dead-letter-detail__empty-icon">search_off</mat-icon>
+      <p>No existe un mensaje del DLT con id {{ id() }}.</p>
+    </div>
+  }
+
+  @if (message(); as deadLetter) {
+    @if (deadLetter.replayOfId) {
+      <div class="dead-letter-detail__notice">
+        <mat-icon>replay</mat-icon>
+        <span>
+          Volvió a fallar después de reprocesar el
+          <a [routerLink]="['/admin/dead-letter/detail', deadLetter.replayOfId]">mensaje #{{ deadLetter.replayOfId }}</a>.
+        </span>
+      </div>
+    }
+
+    <!-- Error: es lo primero que hay que leer para decidir -->
+    <div class="card error">
+      <div class="error__header">
+        <mat-icon class="error__icon">error</mat-icon>
+        <div>
+          <span class="error__class" [matTooltip]="deadLetter.exceptionCauseClass ?? ''">
+            {{ shortClass(deadLetter.exceptionCauseClass) || shortClass(deadLetter.exceptionClass) || 'Excepción desconocida' }}
+          </span>
+          @if (deadLetter.exceptionClass && deadLetter.exceptionClass !== deadLetter.exceptionCauseClass) {
+            <span class="error__wrapper">envuelta en {{ shortClass(deadLetter.exceptionClass) }}</span>
+          }
+        </div>
+      </div>
+      @if (deadLetter.exceptionMessage) {
+        <p class="error__message">{{ deadLetter.exceptionMessage }}</p>
+      }
+      @if (deadLetter.exceptionStacktrace) {
+        <mat-expansion-panel class="error__stacktrace">
+          <mat-expansion-panel-header>
+            <mat-panel-title>Stacktrace</mat-panel-title>
+          </mat-expansion-panel-header>
+          <ng-template matExpansionPanelContent>
+            <pre class="code">{{ deadLetter.exceptionStacktrace }}</pre>
+          </ng-template>
+        </mat-expansion-panel>
+      }
+    </div>
+
+    <div class="row">
+      <div class="col-12 lg:col-6">
+        <div class="card facts">
+          <h2 class="card__title">Mensaje</h2>
+          <dl class="facts__list">
+            <dt>eventId</dt>
+            <dd>
+              <button type="button" class="facts__copy" matTooltip="Copiar eventId" (click)="copy(deadLetter.eventId, 'eventId')">
+                {{ deadLetter.eventId ?? '—' }}
+                @if (deadLetter.eventId) {
+                  <mat-icon>content_copy</mat-icon>
+                }
+              </button>
+            </dd>
+            <dt>correlationId</dt>
+            <dd>
+              <button type="button" class="facts__copy" matTooltip="Copiar correlationId" (click)="copy(deadLetter.correlationId, 'correlationId')">
+                {{ deadLetter.correlationId ?? '—' }}
+                @if (deadLetter.correlationId) {
+                  <mat-icon>content_copy</mat-icon>
+                }
+              </button>
+            </dd>
+            <dt>Pedido</dt>
+            <dd>
+              @if (deadLetter.aggregateId) {
+                <a class="facts__link" [routerLink]="['/admin/saga/detail', 'purchase', deadLetter.aggregateId]">
+                  orderId: {{ deadLetter.aggregateId }} · ver Saga
+                </a>
+              } @else {
+                —
+              }
+            </dd>
+            <dt>key</dt>
+            <dd class="mono">{{ deadLetter.messageKey ?? '—' }}</dd>
+            <dt>Falló</dt>
+            <dd>{{ (deadLetter.failedAt | date: 'dd/MM/yyyy HH:mm:ss.SSS') ?? '—' }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="col-12 lg:col-6">
+        <div class="card facts">
+          <h2 class="card__title">Kafka</h2>
+          <dl class="facts__list">
+            <dt>Origen</dt>
+            <dd class="mono">
+              {{ deadLetter.originalTopic }}
+              <span class="facts__position">partición {{ deadLetter.originalPartition ?? '—' }} · offset {{ deadLetter.originalOffset ?? '—' }}</span>
+            </dd>
+            <dt>Consumer group</dt>
+            <dd class="mono">{{ deadLetter.consumerGroup ?? '—' }}</dd>
+            <dt>DLT</dt>
+            <dd class="mono">
+              {{ deadLetter.dltTopic }}
+              <span class="facts__position">partición {{ deadLetter.dltPartition }} · offset {{ deadLetter.dltOffset }}</span>
+            </dd>
+            <dt>Guardado</dt>
+            <dd>{{ deadLetter.receivedAt | date: 'dd/MM/yyyy HH:mm:ss.SSS' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Payload</h2>
+        @if (deadLetter.payload) {
+          <button mat-button type="button" (click)="copy(deadLetter.payload, 'Payload')">
+            <mat-icon>content_copy</mat-icon>
+            Copiar
+          </button>
+        }
+      </div>
+      <pre class="code">{{ prettyPayload() || 'Sin payload' }}</pre>
+    </div>
+
+    @if (deadLetter.status === 'PENDING') {
+      <div class="card resolve">
+        <h2 class="card__title">Resolver</h2>
+        <div class="row resolve__options">
+          <div class="col-12 md:col-6">
+            <p class="resolve__option">
+              <mat-icon>replay</mat-icon>
+              <span>
+                <strong>Reprocesar</strong> lo publica otra vez en <code>{{ deadLetter.originalTopic }}</code>. Úsalo cuando la causa ya se
+                corrigió. Si vuelve a fallar, llega a esta bandeja como un mensaje nuevo.
+              </span>
+            </p>
+          </div>
+          <div class="col-12 md:col-6">
+            <p class="resolve__option">
+              <mat-icon>block</mat-icon>
+              <span>
+                <strong>Descartar</strong> lo marca como revisado sin volver a enviarlo. Úsalo si el mensaje está mal formado o ya no
+                aplica.
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <mat-form-field class="resolve__note" appearance="outline">
+          <mat-label>Motivo</mat-label>
+          <textarea
+            matInput
+            rows="3"
+            [maxlength]="noteMaxLength"
+            placeholder="Ej.: se corrigió el NPE en payment-service v1.2.1"
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event)"
+          ></textarea>
+          <mat-hint>Obligatorio: queda registrado junto con tu usuario.</mat-hint>
+          <mat-hint align="end">{{ note().length }} / {{ noteMaxLength }}</mat-hint>
+        </mat-form-field>
+
+        <div class="resolve__actions">
+          <button mat-stroked-button type="button" [disabled]="!canResolve()" (click)="discard()">
+            <mat-icon>block</mat-icon>
+            {{ resolving() === 'discard' ? 'Descartando…' : 'Descartar' }}
+          </button>
+          <button mat-flat-button type="button" [disabled]="!canResolve()" (click)="replay()">
+            <mat-icon>replay</mat-icon>
+            {{ resolving() === 'replay' ? 'Reprocesando…' : 'Reprocesar' }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="card resolution">
+        <h2 class="card__title">Resolución</h2>
+        <p class="resolution__summary">
+          <app-status-tag [code]="deadLetter.status" [info]="statusInfo()" />
+          por <strong>{{ deadLetter.resolvedBy ?? '—' }}</strong>
+          el {{ deadLetter.resolvedAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+        </p>
+        @if (deadLetter.resolutionNote) {
+          <blockquote class="resolution__note">{{ deadLetter.resolutionNote }}</blockquote>
+        }
+      </div>
+    }
+  }
+</section>

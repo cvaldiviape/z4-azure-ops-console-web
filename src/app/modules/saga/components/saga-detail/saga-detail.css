@@ -152,6 +152,30 @@
   background-color: var(--color-danger-bg);
 }
 
+.saga-detail__dead-letters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  background-color: var(--color-surface);
+}
+
+.saga-detail__dead-letters:hover {
+  background-color: var(--color-danger-bg);
+}
+
+.saga-detail__dead-letters-action {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .saga-detail__copy {
   display: inline-flex;
   align-items: center;

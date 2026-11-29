@@ -85,6 +85,20 @@
       </div>
     }
 
+    @if (pendingDeadLetters() > 0) {
+      <a
+        class="saga-detail__dead-letters"
+        [routerLink]="['/admin/dead-letter/list']"
+        [queryParams]="{ orderId: referenceId() }"
+      >
+        <mat-icon>report</mat-icon>
+        <span>
+          {{ pendingDeadLetters() === 1 ? 'Hay 1 mensaje' : 'Hay ' + pendingDeadLetters() + ' mensajes' }} de este
+          {{ definition().reference.label.toLowerCase() }} en la bandeja DLT sin resolver.
+        </span>
+        <span class="saga-detail__dead-letters-action">Revisar <mat-icon>chevron_right</mat-icon></span>
+      </a>
+    }
 
     <div class="card card--tabs">
       <div class="card__legend">
