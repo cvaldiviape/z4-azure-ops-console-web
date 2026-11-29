@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -13,12 +14,13 @@ import { JwtService } from '../../../../security/services/jwt.service';
 import { Roles } from '../../../../security/static/roles';
 import { LoadingButton } from '../../../../shared/components/buttons/loading-button/loading-button';
 import { AuthService } from '../../services/auth.service';
+import { RememberedCredentialsService } from '../../services/remembered-credentials.service';
 
 type SignInAlert = { tone: 'danger' | 'warning' | 'neutral'; icon: string; message: string };
 
 @Component({
   selector: 'app-sign-in',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatIconModule, MatButtonModule, LoadingButton],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatIconModule, MatButtonModule, MatCheckboxModule, LoadingButton],
   templateUrl: './sign-in.html',
   styleUrl: './sign-in.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,14 +31,18 @@ export class SignIn {
   private readonly _route = inject(ActivatedRoute);
   private readonly _authService = inject(AuthService);
   private readonly _jwtService = inject(JwtService);
+  private readonly _rememberedCredentialsService = inject(RememberedCredentialsService);
   private readonly _destroyRef = inject(DestroyRef);
 
   protected readonly hidePassword = signal(true);
   protected readonly loading = signal(false);
   protected readonly alert = signal<SignInAlert | null>(this.initialAlert());
+  protected readonly canRememberCredentials = this._rememberedCredentialsService.enabled;
+  private readonly _rememberedCredentials = this._rememberedCredentialsService.load();
   protected readonly form = this._formBuilder.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]],
+    email: [this._rememberedCredentials?.email ?? '', [Validators.required, Validators.email]],
+    password: [this._rememberedCredentials?.password ?? '', [Validators.required]],
+    rememberCredentials: [this.canRememberCredentials],
   });
 
   togglePasswordVisibility(): void {
@@ -49,7 +55,8 @@ export class SignIn {
       return;
     }
 
-    const loginRequestDTO: LoginRequestDTO = this.form.getRawValue();
+    const { email, password } = this.form.getRawValue();
+    const loginRequestDTO: LoginRequestDTO = { email, password };
     this.loading.set(true);
     this.alert.set(null);
 
@@ -57,12 +64,12 @@ export class SignIn {
       .login(loginRequestDTO)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
-        next: (response) => this.handleLogin(response.data),
+        next: (response) => this.handleLogin(response.data, loginRequestDTO),
         error: (error: HttpErrorResponse) => this.handleError(error),
       });
   }
 
-  private handleLogin(token: TokenResponseDTO): void {
+  private handleLogin(token: TokenResponseDTO, loginRequestDTO: LoginRequestDTO): void {
     this._jwtService.save(token);
 
     if (!this._jwtService.hasRole(Roles.ADMIN)) {
@@ -72,7 +79,18 @@ export class SignIn {
       return;
     }
 
+    this.rememberOrForget(loginRequestDTO);
     void this._router.navigateByUrl('/admin');
+  }
+
+  // Solo en desarrollo: guarda las credenciales si el checkbox está marcado; si no, las borra.
+  private rememberOrForget(loginRequestDTO: LoginRequestDTO): void {
+    const rememberCredentials = this.form.controls.rememberCredentials.value;
+    if (rememberCredentials) {
+      this._rememberedCredentialsService.save(loginRequestDTO);
+    } else {
+      this._rememberedCredentialsService.clear();
+    }
   }
 
   private handleError(error: HttpErrorResponse): void {

@@ -1,10 +1,12 @@
 <section class="sign-in">
+  <div class="sign-in__mobile-brand">
+    <mat-icon>terminal</mat-icon>
+    <span>Z4 Ops</span>
+  </div>
+
   <header class="sign-in__header">
-    <mat-icon class="sign-in__logo">terminal</mat-icon>
-    <div>
-      <h1 class="sign-in__title">Z4 Ops</h1>
-      <p class="sign-in__subtitle">Consola técnica de Sagas y DLT</p>
-    </div>
+    <h1 class="sign-in__title">Bienvenido de nuevo</h1>
+    <p class="sign-in__subtitle">Ingresa para seguir tus Sagas y sus eventos.</p>
   </header>
 
   @if (alert(); as currentAlert) {
@@ -48,8 +50,17 @@
       }
     </mat-form-field>
 
+    @if (canRememberCredentials) {
+      <mat-checkbox class="sign-in__remember" formControlName="rememberCredentials">
+        Recordar mis datos <span class="sign-in__remember-hint">(solo en desarrollo local)</span>
+      </mat-checkbox>
+    }
+
     <app-loading-button type="submit" text="Ingresar" loadingText="Ingresando…" [loading]="loading()" />
   </form>
 
-  <p class="sign-in__footnote">Solo usuarios con rol ADMIN</p>
+  <p class="sign-in__footnote">
+    <mat-icon class="sign-in__footnote-icon">shield</mat-icon>
+    Acceso solo para usuarios con rol ADMIN
+  </p>
 </section>

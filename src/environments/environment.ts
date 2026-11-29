@@ -5,4 +5,6 @@ export const environment = {
   orderUrl: '/api/order',
   opsUrl: '/api/ops',
   grafanaUrl: '/grafana',
+  // Nunca en producción: guardar la contraseña en el navegador no es seguro.
+  rememberCredentials: false,
 };

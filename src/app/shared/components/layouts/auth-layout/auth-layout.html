@@ -1,3 +1,33 @@
 <div class="auth-layout">
-  <router-outlet />
+  <aside class="auth-layout__panel">
+    <div class="auth-layout__brand">
+      <mat-icon class="auth-layout__brand-icon">terminal</mat-icon>
+      <span>Z4 Ops</span>
+    </div>
+
+    <div class="auth-layout__story">
+      <h2 class="auth-layout__headline">Cada Saga,<br />de punta a punta.</h2>
+      <p class="auth-layout__description">
+        Sigue cada proceso distribuido entre servicios, revisa los mensajes fallidos y actúa a tiempo.
+      </p>
+
+      <ol class="flow">
+        @for (step of steps; track step.label; let index = $index; let last = $last) {
+          <li class="flow__step" [class.flow__step--final]="last" [style.--step]="index">
+            <span class="flow__icon"><mat-icon>{{ step.icon }}</mat-icon></span>
+            <span class="flow__text">
+              <span class="flow__event">{{ step.label }}</span>
+              <span class="flow__service">{{ step.service }}</span>
+            </span>
+          </li>
+        }
+      </ol>
+    </div>
+
+    <p class="auth-layout__footer">Kafka · Saga · Outbox · DLT</p>
+  </aside>
+
+  <main class="auth-layout__form">
+    <router-outlet />
+  </main>
 </div>
