@@ -11,7 +11,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { LoginRequestDTO } from '../../../../models/request/login-request-dto';
 import { TokenResponseDTO } from '../../../../models/response/token-response-dto';
 import { JwtService } from '../../../../security/services/jwt.service';
-import { Roles } from '../../../../security/static/roles';
+import { Roles } from '../../../../security/constants/roles';
 import { LoadingButton } from '../../../../shared/components/buttons/loading-button/loading-button';
 import { AuthApiService } from '../../../../api/services/auth-api.service';
 import { RememberedCredentialsService } from '../../services/remembered-credentials.service';

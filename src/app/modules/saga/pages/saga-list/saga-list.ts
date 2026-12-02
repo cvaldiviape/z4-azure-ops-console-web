@@ -16,8 +16,8 @@ import { SagaSummary } from '../../../../models/saga/saga-summary';
 import { SagaType } from '../../../../models/saga/saga-type';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { relativeTime } from '../../../../shared/utils/relative-time';
-import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../definitions/saga-definitions';
-import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
+import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../constants/saga-definitions';
+import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../constants/saga-status';
 import { SagaSourceRegistry } from '../../sources/saga-source-registry';
 import { SagaGuide } from '../../components/saga-guide/saga-guide';
 

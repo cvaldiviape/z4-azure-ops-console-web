@@ -16,7 +16,7 @@ import { KafkaTopic } from '../../../../shared/components/kafka-topic/kafka-topi
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { SnackBarService } from '../../../../shared/services/snack-bar.service';
 import { grafanaLogsUrl } from '../../../../shared/utils/grafana-logs-url';
-import { DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../definitions/dead-letter-status';
+import { DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../constants/dead-letter-status';
 import { DeadLetterApiService } from '../../../../api/services/dead-letter-api.service';
 
 type Resolution = 'replay' | 'discard';

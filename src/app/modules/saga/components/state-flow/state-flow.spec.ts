@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SagaEvent } from '../../../../models/saga/saga-event';
-import { PURCHASE_SAGA } from '../../definitions/purchase-saga.definition';
+import { PURCHASE_SAGA } from '../../constants/purchase-saga.definition';
 import { StateFlow } from './state-flow';
 
 function event(eventType: string, sagaStatus: string, resultStatus: string, createdAt: string): SagaEvent {

@@ -3,7 +3,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { SagaDefinition, SagaMessage, SagaPath } from '../../../../models/saga/saga-definition';
-import { SAGA_STATUS_ENUM, SAGA_STATUSES } from '../../definitions/saga-status';
+import { SAGA_STATUS_ENUM, SAGA_STATUSES } from '../../constants/saga-status';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { SagaLegend } from '../saga-legend/saga-legend';
 import { SagaSequence } from '../saga-sequence/saga-sequence';

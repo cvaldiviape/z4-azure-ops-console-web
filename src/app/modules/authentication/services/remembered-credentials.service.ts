@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { LoginRequestDTO } from '../../../models/request/login-request-dto';
-import { RememberedCredentialsKey } from '../static/remembered-credentials-key';
+import { RememberedCredentialsKey } from '../constants/remembered-credentials-key';
 
 // Recuerda email y contraseña del último login para no escribirlos cada vez.
 // Solo funciona si environment.rememberCredentials es true (desarrollo local); en producción no guarda nada.

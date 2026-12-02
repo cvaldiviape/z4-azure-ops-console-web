@@ -2,8 +2,8 @@ import { Injectable } from '@angular/core';
 import { jwtDecode } from 'jwt-decode';
 import { JwtPayload } from '../../models/common/jwt-payload';
 import { TokenResponseDTO } from '../../models/response/token-response-dto';
-import { LocalStorageJwt } from '../static/local-storage-jwt';
-import { Roles } from '../static/roles';
+import { LocalStorageJwt } from '../constants/local-storage-jwt';
+import { Roles } from '../constants/roles';
 
 // Guarda el token y responde preguntas sobre la sesión leyendo sus claims (roles, email, expiración).
 @Injectable({ providedIn: 'root' })

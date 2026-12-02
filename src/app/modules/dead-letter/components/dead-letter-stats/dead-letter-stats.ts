@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DeadLetterCountDTO } from '../../../../models/response/dead-letter-count-dto';
 import { StatusInfo } from '../../../../models/saga/saga-status-info';
-import { DEAD_LETTER_STATUS_CODES, DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../definitions/dead-letter-status';
+import { DEAD_LETTER_STATUS_CODES, DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../constants/dead-letter-status';
 
 interface StatusTotal {
   code: string;

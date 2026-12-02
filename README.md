@@ -51,7 +51,7 @@ Dentro de cada módulo:
 |-----|----------------|--------------------------------------------------------------------|---------------------------------------------|
 | 1   | `pages/`       | Pantallas con ruta propia; leen la URL y llaman a la API           | `saga-list`, `saga-detail`                  |
 | 2   | `components/`  | Piezas sin ruta que una página usa; reciben datos por `input()`    | `saga-map`, `saga-sequence`, `state-flow`   |
-| 3   | `definitions/` | Datos fijos del dominio (estados, caminos, textos)                 | `purchase-saga.definition.ts`               |
+| 3   | `constants/`   | Constantes del módulo (estados, caminos, textos, llaves)           | `purchase-saga.definition.ts`               |
 | 4   | `sources/`     | Traducen los DTO de la API al modelo de la consola (solo `saga`)   | `purchase-saga.source.ts`                   |
 
 Ningún componente ni página usa `HttpClient` directo: siempre pasan por un servicio de `app/api/`.

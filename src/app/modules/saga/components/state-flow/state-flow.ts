@@ -7,7 +7,7 @@ import { SagaEvent } from '../../../../models/saga/saga-event';
 import { StatusInfo } from '../../../../models/saga/saga-status-info';
 import { KafkaTopic } from '../../../../shared/components/kafka-topic/kafka-topic';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
-import { SAGA_STATUS_ENUM, SAGA_STATUSES } from '../../definitions/saga-status';
+import { SAGA_STATUS_ENUM, SAGA_STATUSES } from '../../constants/saga-status';
 
 // Un cambio de estado de esta instancia. Si vino de Kafka: qué evento y de qué servicio.
 // Si fue local: qué lo disparó en el orquestador (una petición HTTP, un job).

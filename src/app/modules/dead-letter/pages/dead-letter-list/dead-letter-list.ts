@@ -18,7 +18,7 @@ import { DeadLetterSummaryDTO } from '../../../../models/response/dead-letter-su
 import { KafkaTopic } from '../../../../shared/components/kafka-topic/kafka-topic';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { relativeTime } from '../../../../shared/utils/relative-time';
-import { DEAD_LETTER_STATUS_CODES, DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../definitions/dead-letter-status';
+import { DEAD_LETTER_STATUS_CODES, DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../constants/dead-letter-status';
 import { DeadLetterApiService } from '../../../../api/services/dead-letter-api.service';
 import { DeadLetterStats } from '../../components/dead-letter-stats/dead-letter-stats';
 

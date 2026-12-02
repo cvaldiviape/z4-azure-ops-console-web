@@ -7,7 +7,7 @@ import { StatusInfo } from '../../../../models/saga/saga-status-info';
 import { KafkaTopic } from '../../../../shared/components/kafka-topic/kafka-topic';
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { SnackBarService } from '../../../../shared/services/snack-bar.service';
-import { SAGA_STATUSES } from '../../definitions/saga-status';
+import { SAGA_STATUSES } from '../../constants/saga-status';
 import { SequenceMessage } from './saga-sequence-message';
 
 // Diagrama de secuencia de la Saga: una columna por servicio y una fila por mensaje de Kafka
