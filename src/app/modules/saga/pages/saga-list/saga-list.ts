@@ -19,7 +19,7 @@ import { relativeTime } from '../../../../shared/utils/relative-time';
 import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../definitions/saga-definitions';
 import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
 import { SagaSourceRegistry } from '../../sources/saga-source-registry';
-import { SagaGuide } from '../saga-guide/saga-guide';
+import { SagaGuide } from '../../components/saga-guide/saga-guide';
 
 const PAGE_SIZE = 20;
 const ALL = 'all';

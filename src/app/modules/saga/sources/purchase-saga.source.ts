@@ -1,46 +1,33 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { PurchaseSagaApiService } from '../../../api/services/purchase-saga-api.service';
 import { PageResponseDTO } from '../../../models/response/page-response-dto';
-import { PurchaseSagaDetailDTO } from '../../../models/response/purchase-saga-detail-dto';
 import { PurchaseSagaHistoryDTO } from '../../../models/response/purchase-saga-history-dto';
 import { PurchaseSagaSummaryDTO } from '../../../models/response/purchase-saga-summary-dto';
-import { ResponseDTO } from '../../../models/response/response-dto';
 import { SagaDetailData } from '../../../models/saga/saga-detail-data';
 import { SagaEvent } from '../../../models/saga/saga-event';
 import { SagaQuery } from '../../../models/saga/saga-query';
 import { SagaSummary } from '../../../models/saga/saga-summary';
-import { PathRest } from '../static/path-rest';
 import { SagaSource } from './saga-source';
 
-// PurchaseSaga: se lee de order-service (/ops/purchase-sagas). La referencia es el orderId.
+// PurchaseSaga: la lee de order-service (PurchaseSagaApiService) y la traduce al formato común de la consola.
 @Injectable({ providedIn: 'root' })
 export class PurchaseSagaSource implements SagaSource {
-  private readonly _http = inject(HttpClient);
+  private readonly _purchaseSagaApiService = inject(PurchaseSagaApiService);
 
   readonly type = 'purchase' as const;
 
   search(query: SagaQuery, page: number, size: number): Observable<PageResponseDTO<SagaSummary>> {
-    let params = new HttpParams().set('page', page).set('size', size);
-    if (query.statuses.length > 0) {
-      params = params.set('status', query.statuses.join(','));
-    }
-    if (query.resultStatuses.length > 0) {
-      params = params.set('orderStatus', query.resultStatuses.join(','));
-    }
-
-    return this._http
-      .get<ResponseDTO<PageResponseDTO<PurchaseSagaSummaryDTO>>>(PathRest.PURCHASE_SAGAS, { params })
-      .pipe(map((response) => ({ ...response.data, content: response.data.content.map((dto) => this.toSummary(dto)) })));
+    return this._purchaseSagaApiService
+      .search(query.statuses, query.resultStatuses, page, size)
+      .pipe(map((pageDto) => ({ ...pageDto, content: pageDto.content.map((dto) => this.toSummary(dto)) })));
   }
 
   getDetail(referenceId: string): Observable<SagaDetailData> {
-    const url = `${PathRest.PURCHASE_SAGAS}/${referenceId}`;
-
-    return this._http.get<ResponseDTO<PurchaseSagaDetailDTO>>(url).pipe(
-      map((response) => ({
-        summary: this.toSummary(response.data.saga),
-        events: response.data.timeline.map((dto) => this.toEvent(dto)),
+    return this._purchaseSagaApiService.getByOrderId(referenceId).pipe(
+      map((detailDto) => ({
+        summary: this.toSummary(detailDto.saga),
+        events: detailDto.timeline.map((dto) => this.toEvent(dto)),
       })),
     );
   }

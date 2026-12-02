@@ -17,7 +17,7 @@ import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { SnackBarService } from '../../../../shared/services/snack-bar.service';
 import { grafanaLogsUrl } from '../../../../shared/utils/grafana-logs-url';
 import { DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../definitions/dead-letter-status';
-import { DeadLetterService } from '../../services/dead-letter.service';
+import { DeadLetterApiService } from '../../../../api/services/dead-letter-api.service';
 
 type Resolution = 'replay' | 'discard';
 
@@ -47,7 +47,7 @@ const NOTE_MAX_LENGTH = 1000;
 export class DeadLetterDetail {
   private readonly _router = inject(Router);
   private readonly _location = inject(Location);
-  private readonly _deadLetterService = inject(DeadLetterService);
+  private readonly _deadLetterApiService = inject(DeadLetterApiService);
   private readonly _snackBarService = inject(SnackBarService);
 
   // Llega desde la ruta detail/:id gracias a withComponentInputBinding().
@@ -73,7 +73,7 @@ export class DeadLetterDetail {
       this.notFound.set(false);
       this.note.set('');
 
-      const subscription = this._deadLetterService.get(id).subscribe({
+      const subscription = this._deadLetterApiService.get(id).subscribe({
         next: (message) => {
           this.message.set(message);
           this.loading.set(false);
@@ -101,13 +101,13 @@ export class DeadLetterDetail {
   replay(): void {
     const id = Number(this.id());
     const note = this.note().trim();
-    this.resolve('replay', this._deadLetterService.replay(id, note), 'Mensaje reprocesado: se volvió a publicar en su topic');
+    this.resolve('replay', this._deadLetterApiService.replay(id, note), 'Mensaje reprocesado: se volvió a publicar en su topic');
   }
 
   discard(): void {
     const id = Number(this.id());
     const note = this.note().trim();
-    this.resolve('discard', this._deadLetterService.discard(id, note), 'Mensaje descartado');
+    this.resolve('discard', this._deadLetterApiService.discard(id, note), 'Mensaje descartado');
   }
 
   copy(value: string | null, label: string): void {

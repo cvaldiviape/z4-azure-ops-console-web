@@ -13,7 +13,7 @@ import { TokenResponseDTO } from '../../../../models/response/token-response-dto
 import { JwtService } from '../../../../security/services/jwt.service';
 import { Roles } from '../../../../security/static/roles';
 import { LoadingButton } from '../../../../shared/components/buttons/loading-button/loading-button';
-import { AuthService } from '../../services/auth.service';
+import { AuthApiService } from '../../../../api/services/auth-api.service';
 import { RememberedCredentialsService } from '../../services/remembered-credentials.service';
 
 type SignInAlert = { tone: 'danger' | 'warning' | 'neutral'; icon: string; message: string };
@@ -29,7 +29,7 @@ export class SignIn {
   private readonly _formBuilder = inject(FormBuilder);
   private readonly _router = inject(Router);
   private readonly _route = inject(ActivatedRoute);
-  private readonly _authService = inject(AuthService);
+  private readonly _authApiService = inject(AuthApiService);
   private readonly _jwtService = inject(JwtService);
   private readonly _rememberedCredentialsService = inject(RememberedCredentialsService);
   private readonly _destroyRef = inject(DestroyRef);
@@ -60,11 +60,11 @@ export class SignIn {
     this.loading.set(true);
     this.alert.set(null);
 
-    this._authService
+    this._authApiService
       .login(loginRequestDTO)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
-        next: (response) => this.handleLogin(response.data, loginRequestDTO),
+        next: (tokenResponseDTO) => this.handleLogin(tokenResponseDTO, loginRequestDTO),
         error: (error: HttpErrorResponse) => this.handleError(error),
       });
   }

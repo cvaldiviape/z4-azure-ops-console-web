@@ -2,20 +2,20 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { PathRest } from '../../modules/authentication/static/path-rest';
+import { environment } from '../../../environments/environment';
 import { SnackBarService } from '../../shared/services/snack-bar.service';
 import { JwtService } from '../services/jwt.service';
 
-// Errores comunes a toda la consola. El login maneja los suyos en su propia pantalla.
+// Errores comunes a toda la consola. Los de auth-service (login) se manejan en su propia pantalla.
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const jwtService = inject(JwtService);
   const snackBarService = inject(SnackBarService);
-  const isLoginRequest = request.url.startsWith(PathRest.LOGIN);
+  const isAuthRequest = request.url.startsWith(environment.authUrl);
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (isLoginRequest) {
+      if (isAuthRequest) {
         return throwError(() => error);
       }
 

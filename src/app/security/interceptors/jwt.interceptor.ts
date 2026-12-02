@@ -1,15 +1,15 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { PathRest } from '../../modules/authentication/static/path-rest';
+import { environment } from '../../../environments/environment';
 import { JwtService } from '../services/jwt.service';
 
-// Agrega el token a todas las peticiones, menos al login (ahí todavía no hay token).
+// Agrega el token a todas las peticiones, menos a las de auth-service (login: ahí todavía no hay token).
 export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
   const jwtService = inject(JwtService);
   const authorizationHeader = jwtService.getAuthorizationHeader();
-  const isLoginRequest = request.url.startsWith(PathRest.LOGIN);
+  const isAuthRequest = request.url.startsWith(environment.authUrl);
 
-  if (isLoginRequest || !authorizationHeader) {
+  if (isAuthRequest || !authorizationHeader) {
     return next(request);
   }
 

@@ -19,8 +19,8 @@ import { KafkaTopic } from '../../../../shared/components/kafka-topic/kafka-topi
 import { StatusTag } from '../../../../shared/components/status-tag/status-tag';
 import { relativeTime } from '../../../../shared/utils/relative-time';
 import { DEAD_LETTER_STATUS_CODES, DEAD_LETTER_STATUSES, TOPIC_CONSUMERS } from '../../definitions/dead-letter-status';
-import { DeadLetterService } from '../../services/dead-letter.service';
-import { DeadLetterStats } from '../dead-letter-stats/dead-letter-stats';
+import { DeadLetterApiService } from '../../../../api/services/dead-letter-api.service';
+import { DeadLetterStats } from '../../components/dead-letter-stats/dead-letter-stats';
 
 const PAGE_SIZE = 20;
 const ALL = 'all';
@@ -61,7 +61,7 @@ interface QueryState {
 })
 export class DeadLetterList {
   private readonly _router = inject(Router);
-  private readonly _deadLetterService = inject(DeadLetterService);
+  private readonly _deadLetterApiService = inject(DeadLetterApiService);
 
   // Llegan desde los query params gracias a withComponentInputBinding().
   readonly status = input<string | undefined>();
@@ -94,7 +94,7 @@ export class DeadLetterList {
       const filter = this.toFilter(query);
       this.loading.set(true);
 
-      const subscription = this._deadLetterService.search(filter, query.page, PAGE_SIZE).subscribe({
+      const subscription = this._deadLetterApiService.search(filter, query.page, PAGE_SIZE).subscribe({
         next: (page) => {
           this.messages.set(page.content);
           this.totalElements.set(page.totalElements);
@@ -155,7 +155,7 @@ export class DeadLetterList {
   }
 
   private loadStats(): void {
-    this._deadLetterService.stats().subscribe((counts) => this.counts.set(counts));
+    this._deadLetterApiService.stats().subscribe((counts) => this.counts.set(counts));
   }
 
   private readQuery(): QueryState {

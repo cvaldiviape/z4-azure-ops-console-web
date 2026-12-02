@@ -17,10 +17,10 @@ import { relativeTime } from '../../../../shared/utils/relative-time';
 import { SAGA_DEFINITIONS, SAGA_TYPES } from '../../definitions/saga-definitions';
 import { SAGA_STATUSES, WAITING_SAGA_STATUSES } from '../../definitions/saga-status';
 import { SagaSourceRegistry } from '../../sources/saga-source-registry';
-import { DeadLetterService } from '../../../dead-letter/services/dead-letter.service';
-import { SagaLegend } from '../saga-legend/saga-legend';
-import { SagaMap } from '../saga-map/saga-map';
-import { StateFlow } from '../state-flow/state-flow';
+import { DeadLetterApiService } from '../../../../api/services/dead-letter-api.service';
+import { SagaLegend } from '../../components/saga-legend/saga-legend';
+import { SagaMap } from '../../components/saga-map/saga-map';
+import { StateFlow } from '../../components/state-flow/state-flow';
 
 // Detalle de una instancia de Saga: qué Saga es, en qué estado está, por qué camino fue y sus eventos.
 @Component({
@@ -47,7 +47,7 @@ export class SagaDetail {
   private readonly _location = inject(Location);
   private readonly _sagaSourceRegistry = inject(SagaSourceRegistry);
   private readonly _snackBarService = inject(SnackBarService);
-  private readonly _deadLetterService = inject(DeadLetterService);
+  private readonly _deadLetterApiService = inject(DeadLetterApiService);
 
   // Llegan desde la ruta detail/:type/:referenceId gracias a withComponentInputBinding().
   readonly type = input.required<string>();
@@ -92,7 +92,7 @@ export class SagaDetail {
     effect((onCleanup) => {
       const filter = { aggregateId: this.referenceId(), status: 'PENDING' };
       this.pendingDeadLetters.set(0);
-      const subscription = this._deadLetterService.search(filter, 0, 1).subscribe({
+      const subscription = this._deadLetterApiService.search(filter, 0, 1).subscribe({
         next: (page) => this.pendingDeadLetters.set(page.totalElements),
         error: () => this.pendingDeadLetters.set(0),
       });
